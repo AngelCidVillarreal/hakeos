@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>C1D27 // BREACH PROTOCOL</title>
   <style>
     :root {
@@ -13,17 +14,18 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
+    html, body {
       background-color: var(--cyber-black);
       color: var(--cyber-yellow);
       font-family: 'Courier New', Courier, monospace;
       overflow: hidden;
-      height: 100vh;
+      height: 100dvh;
       width: 100vw;
       display: flex;
       justify-content: center;
       align-items: center;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     #matrix {
@@ -47,30 +49,30 @@
     #terminal {
       position: relative;
       z-index: 3;
-      width: 92%;
-      max-width: 920px;
-      height: 86vh;
+      width: min(94vw, 920px);
+      height: min(88dvh, 720px);
       background: rgba(10, 10, 12, 0.92);
       border: 2px solid var(--cyber-yellow);
       box-shadow: 0 0 25px rgba(252, 238, 10, 0.35), inset 0 0 15px rgba(252, 238, 10, 0.1);
-      padding: 25px;
+      padding: clamp(12px, 3vw, 25px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      clip-path: polygon(0 0, 96% 0, 100% 6%, 100% 100%, 4% 100%, 0 94%);
+      clip-path: polygon(0 0, 95% 0, 100% 5%, 100% 100%, 5% 100%, 0 95%);
     }
 
     .ascii-art {
       color: var(--cyber-yellow);
-      font-size: 13px;
+      font-size: clamp(6.5px, 1.9vw, 13px);
       line-height: 1.15;
       font-weight: bold;
       text-shadow: 0 0 8px rgba(252, 238, 10, 0.7);
-      margin-bottom: 18px;
+      margin-bottom: clamp(10px, 2vh, 18px);
       white-space: pre;
       text-align: center;
       border-bottom: 1px dashed var(--cyber-yellow);
-      padding-bottom: 12px;
+      padding-bottom: clamp(8px, 1.5vh, 12px);
+      overflow: hidden;
     }
 
     #log-container {
@@ -79,36 +81,36 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      font-size: 15px;
+      font-size: clamp(11px, 2.2vw, 15px);
       line-height: 1.5;
+      word-break: break-word;
     }
 
     .log-line { margin: 2px 0; }
     .log-cyan { color: var(--cyber-cyan); }
     .log-red { color: var(--cyber-red); font-weight: bold; }
 
-    /* Ventana realista de descarga */
+    /* Ventana realista de descarga adaptable */
     #download-window {
       display: none;
       position: fixed;
       z-index: 10;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
-      width: 420px;
-      max-width: 90%;
+      width: min(92vw, 420px);
       background: #1a1a1d;
       border: 1px solid #3c3c42;
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
       color: #f1f1f1;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      border-radius: 6px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      border-radius: 8px;
       overflow: hidden;
     }
 
     .win-header {
       background: #101012;
       padding: 10px 14px;
-      font-size: 13px;
+      font-size: clamp(12px, 2.5vw, 13px);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -116,9 +118,9 @@
       color: var(--cyber-yellow);
     }
 
-    .win-body { padding: 18px; }
-    .win-filename { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-    .win-sub { font-size: 12px; color: #a0a0a8; margin-bottom: 14px; }
+    .win-body { padding: clamp(14px, 3vw, 18px); }
+    .win-filename { font-size: clamp(13px, 2.8vw, 14px); font-weight: 600; margin-bottom: 4px; word-break: break-all; }
+    .win-sub { font-size: clamp(11px, 2.4vw, 12px); color: #a0a0a8; margin-bottom: 14px; }
 
     .dl-bar-bg {
       width: 100%;
@@ -138,23 +140,9 @@
     .dl-stats {
       display: flex;
       justify-content: space-between;
-      font-size: 12px;
+      font-size: clamp(11px, 2.4vw, 12px);
       color: #bbb;
       margin-top: 8px;
-    }
-
-    #closed-screen {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #000;
-      z-index: 30;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      color: #555;
-      font-size: 13px;
     }
   </style>
 </head>
@@ -196,20 +184,43 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
     </div>
   </div>
 
-  <div id="closed-screen">
-    <p>[ Pestaña cerrada — Simulación ]</p>
-  </div>
-
   <script>
+    // --- Pantalla completa automática (al cargar y en el primer toque/clic) ---
+    function enterFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {});
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        } else if (el.msRequestFullscreen) {
+          el.msRequestFullscreen();
+        }
+      }
+    }
+
+    // Intento al cargar
+    window.addEventListener('load', enterFullscreen);
+    // Respaldo obligatorio para navegadores que piden interacción
+    document.addEventListener('click', enterFullscreen, { once: true });
+    document.addEventListener('touchstart', enterFullscreen, { once: true });
+
+    // --- Fondo Matrix adaptable al tamaño de pantalla ---
     const canvas = document.getElementById('matrix');
     const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
     const chars = 'C1D2701#$%&*+=-:/<>?';
     const fontSize = 14;
-    const columns = Math.floor(canvas.width / fontSize);
-    const drops = Array(columns).fill(1);
+    let columns = 0;
+    let drops = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      columns = Math.floor(canvas.width / fontSize);
+      drops = Array(columns).fill(1);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
     function drawMatrix() {
       ctx.fillStyle = 'rgba(5, 5, 5, 0.08)';
@@ -226,8 +237,9 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
         drops[i]++;
       }
     }
-    const matrixInterval = setInterval(drawMatrix, 35);
+    setInterval(drawMatrix, 35);
 
+    // --- Terminal ---
     const logContainer = document.getElementById('log-container');
     const lines = [
       { text: "[SYS] Inicializando protocolo C1D27...", cls: "" },
@@ -252,6 +264,7 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       }
     }
 
+    // --- Descarga realista ---
     const downloadWindow = document.getElementById('download-window');
     const dlBarFill = document.getElementById('dl-bar-fill');
     const dlPercent = document.getElementById('dl-percent');
@@ -267,7 +280,7 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
         if (progress >= 100) {
           progress = 100;
           clearInterval(dlInterval);
-          setTimeout(triggerNativeAlertsAndClose, 500);
+          setTimeout(triggerAlertAndRedirect, 450);
         }
         dlBarFill.style.width = progress + '%';
         dlPercent.textContent = progress + '% completado';
@@ -276,26 +289,29 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       }, 180);
     }
 
-    function triggerNativeAlertsAndClose() {
+    // --- Único MessageBox + Redirección a YouTube según dispositivo ---
+    function triggerAlertAndRedirect() {
       downloadWindow.style.display = 'none';
 
-      // 1. MessageBox nativo real
-      alert("⚠️ ALERTA DEL SISTEMA (C1D27)\n\nTransferencia completada: datos_usuario_backup.tar.gz\nEl navegador se cerrará ahora.");
+      alert("⚠️ ALERTA DEL SISTEMA (C1D27)\n\nTransferencia completada: datos_usuario_backup.tar.gz\nEl dispositivo sufrió un ciberataque.");
 
-      // 2. Intenta cerrar la pestaña realmente
-      window.open('', '_self', '');
-      window.close();
+      const ua = navigator.userAgent || "";
+      const isAndroid = /android/i.test(ua);
+      const isIOS = /iPad|iPhone|iPod/.test(ua);
 
-      // 3. Si Chrome bloquea el cierre (porque la abriste con doble clic normal),
-      // muestra la pantalla negra y el segundo MessageBox de seguridad
-      clearInterval(matrixInterval);
-      document.getElementById('terminal').style.display = 'none';
-      canvas.style.display = 'none';
-      document.getElementById('closed-screen').style.display = 'flex';
-
-      setTimeout(() => {
-        alert("📱 NOTIFICACIÓN DE SEGURIDAD:\n\nSe descargaron tus datos y sufriste un ciberataque (C1D27). Tu sesión fue cerrada.");
-      }, 300);
+      if (isAndroid) {
+        // Abre la app de YouTube en Android (y si no está instalada, cae en el navegador)
+        window.location.href = "intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https://www.youtube.com;end";
+      } else if (isIOS) {
+        // Intenta abrir la app de YouTube en iPhone/iPad; si no, abre el navegador
+        window.location.href = "youtube://";
+        setTimeout(() => {
+          window.location.href = "https://www.youtube.com";
+        }, 1200);
+      } else {
+        // En PC / Laptop abre YouTube en el navegador
+        window.location.href = "https://www.youtube.com";
+      }
     }
 
     setTimeout(printLogs, 500);
