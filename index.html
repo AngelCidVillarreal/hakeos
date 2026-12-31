@@ -33,7 +33,7 @@
       top: 0; left: 0;
       width: 100%; height: 100%;
       z-index: 1;
-      opacity: 0.22;
+      opacity: 0.25;
     }
 
     .scanlines {
@@ -46,32 +46,66 @@
       pointer-events: none;
     }
 
+    /* Pantalla de inicio para forzar pantalla completa real con 1 toque */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 5, 5, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    #start-btn {
+      background: transparent;
+      color: var(--cyber-yellow);
+      border: 2px solid var(--cyber-yellow);
+      padding: 18px 30px;
+      font-family: inherit;
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: bold;
+      letter-spacing: 2px;
+      box-shadow: 0 0 20px rgba(252, 238, 10, 0.4);
+      cursor: pointer;
+      animation: pulse 1.4s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); box-shadow: 0 0 15px rgba(252, 238, 10, 0.3); }
+      to { transform: scale(1.04); box-shadow: 0 0 30px rgba(252, 238, 10, 0.8); }
+    }
+
     #terminal {
       position: relative;
       z-index: 3;
-      width: min(96vw, 920px);
-      height: min(90dvh, 720px);
-      background: rgba(10, 10, 12, 0.92);
+      width: min(96vw, 940px);
+      height: min(94dvh, 760px);
+      background: rgba(10, 10, 12, 0.93);
       border: 2px solid var(--cyber-yellow);
       box-shadow: 0 0 25px rgba(252, 238, 10, 0.35), inset 0 0 15px rgba(252, 238, 10, 0.1);
-      padding: clamp(10px, 2.5vw, 25px);
+      padding: clamp(14px, 4vw, 28px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      clip-path: polygon(0 0, 95% 0, 100% 5%, 100% 100%, 5% 100%, 0 95%);
+      clip-path: polygon(0 0, 95% 0, 100% 4%, 100% 100%, 5% 100%, 0 96%);
     }
 
     .ascii-art {
       color: var(--cyber-yellow);
-      font-size: clamp(9.5px, 2.75vw, 15px);
+      font-size: clamp(9.2px, 2.35vw, 14px);
       line-height: 1.15;
       font-weight: bold;
-      text-shadow: 0 0 8px rgba(252, 238, 10, 0.7);
-      margin-bottom: clamp(12px, 2vh, 18px);
+      text-shadow: 0 0 10px rgba(252, 238, 10, 0.75);
+      margin-bottom: clamp(14px, 2.5vh, 22px);
       white-space: pre;
       text-align: center;
       border-bottom: 1px dashed var(--cyber-yellow);
-      padding-bottom: clamp(10px, 1.5vh, 12px);
+      padding-bottom: clamp(10px, 2vh, 14px);
       overflow: hidden;
     }
 
@@ -81,36 +115,38 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      font-size: clamp(14px, 3.9vw, 17px);
-      line-height: 1.55;
+      font-size: clamp(15px, 4.1vw, 19px);
+      line-height: 1.45;
+      font-weight: bold;
       word-break: break-word;
     }
 
-    .log-line { margin: 4px 0; }
+    .log-line { margin: 5px 0; }
     .log-cyan { color: var(--cyber-cyan); }
     .log-red { color: var(--cyber-red); font-weight: bold; }
 
-    /* Ventana realista de descarga adaptable */
+    /* Ventana realista de descarga con texto más grande */
     #download-window {
       display: none;
       position: fixed;
       z-index: 10;
-      top: 50%; left: 50%;
+      top: 46%; left: 50%;
       transform: translate(-50%, -50%);
       width: min(94vw, 440px);
       background: #1a1a1d;
-      border: 1px solid #3c3c42;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+      border: 1px solid #4a4a52;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.9);
       color: #f1f1f1;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      border-radius: 8px;
+      border-radius: 10px;
       overflow: hidden;
     }
 
     .win-header {
       background: #101012;
-      padding: 11px 14px;
-      font-size: clamp(13px, 3.4vw, 14px);
+      padding: 12px 16px;
+      font-size: clamp(14px, 3.8vw, 15px);
+      font-weight: 600;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -118,15 +154,15 @@
       color: var(--cyber-yellow);
     }
 
-    .win-body { padding: clamp(16px, 3.5vw, 20px); }
-    .win-filename { font-size: clamp(15px, 3.8vw, 16px); font-weight: 600; margin-bottom: 5px; word-break: break-all; }
-    .win-sub { font-size: clamp(12.5px, 3.2vw, 13px); color: #a0a0a8; margin-bottom: 14px; }
+    .win-body { padding: clamp(16px, 4.5vw, 22px); }
+    .win-filename { font-size: clamp(16px, 4.3vw, 18px); font-weight: 700; margin-bottom: 6px; word-break: break-all; }
+    .win-sub { font-size: clamp(13px, 3.5vw, 14px); color: #b0b0ba; margin-bottom: 16px; }
 
     .dl-bar-bg {
       width: 100%;
-      height: 10px;
+      height: 11px;
       background: #2e2e34;
-      border-radius: 5px;
+      border-radius: 6px;
       overflow: hidden;
     }
 
@@ -140,13 +176,18 @@
     .dl-stats {
       display: flex;
       justify-content: space-between;
-      font-size: clamp(12.5px, 3.2vw, 13px);
-      color: #bbb;
-      margin-top: 9px;
+      font-size: clamp(13px, 3.6vw, 14px);
+      font-weight: 600;
+      color: #ddd;
+      margin-top: 10px;
     }
   </style>
 </head>
 <body>
+
+  <div id="start-overlay">
+    <button id="start-btn">▶ INICIAR VERIFICACIÓN</button>
+  </div>
 
   <canvas id="matrix"></canvas>
   <div class="scanlines"></div>
@@ -185,29 +226,30 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
   </div>
 
   <script>
-    // --- Pantalla completa automática (al cargar y en el primer toque/clic) ---
+    const startOverlay = document.getElementById('start-overlay');
+
     function enterFullscreen() {
       const el = document.documentElement;
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-        if (el.requestFullscreen) {
-          el.requestFullscreen().catch(() => {});
-        } else if (el.webkitRequestFullscreen) {
-          el.webkitRequestFullscreen();
-        } else if (el.msRequestFullscreen) {
-          el.msRequestFullscreen();
-        }
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
       }
     }
 
-    window.addEventListener('load', enterFullscreen);
-    document.addEventListener('click', enterFullscreen, { once: true });
-    document.addEventListener('touchstart', enterFullscreen, { once: true });
+    startOverlay.addEventListener('click', () => {
+      enterFullscreen();
+      startOverlay.style.display = 'none';
+      setTimeout(printLogs, 350);
+    }, { once: true });
 
-    // --- Fondo Matrix adaptable al tamaño de pantalla ---
+    // --- Fondo Matrix adaptable ---
     const canvas = document.getElementById('matrix');
     const ctx = canvas.getContext('2d');
     const chars = 'C1D2701#$%&*+=-:/<>?';
-    const fontSize = 14;
+    const fontSize = 15;
     let columns = 0;
     let drops = [];
 
@@ -243,8 +285,8 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       { text: "[SYS] Inicializando protocolo C1D27...", cls: "" },
       { text: "[NET] Conectando al nodo 185.220.101.4...", cls: "log-cyan" },
       { text: "[OK]  Firewall omitido. Acceso obtenido.", cls: "" },
-      { text: "[SYS] Indexando archivos y sesiones del navegador...", cls: "" },
-      { text: "[WARN] Paquete de datos listo: 482.6 MB", cls: "log-cyan" },
+      { text: "[SYS] Indexando archivos y sesiones...", cls: "" },
+      { text: "[WARN] Paquete listo: 482.6 MB", cls: "log-cyan" },
       { text: "[EXEC] Iniciando descarga externa...", cls: "log-red" }
     ];
 
@@ -287,7 +329,7 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       }, 180);
     }
 
-    // --- Único MessageBox + Redirección a YouTube según dispositivo ---
+    // --- Único MessageBox + Redirección a YouTube ---
     function triggerAlertAndRedirect() {
       downloadWindow.style.display = 'none';
 
@@ -308,8 +350,6 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
         window.location.href = "https://www.youtube.com";
       }
     }
-
-    setTimeout(printLogs, 500);
   </script>
 </body>
 </html>
