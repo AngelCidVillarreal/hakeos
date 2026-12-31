@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>C1D27 // BREACH PROTOCOL</title>
+  <style>
+    :root {
+      --cyber-yellow: #FCEE0A;
+      --cyber-black: #050505;
+      --cyber-cyan: #00F0FF;
+      --cyber-red: #FF003C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--cyber-black);
+      color: var(--cyber-yellow);
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+    }
+
+    #matrix {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+      opacity: 0.22;
+    }
+
+    .scanlines {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #terminal {
+      position: relative;
+      z-index: 3;
+      width: 92%;
+      max-width: 920px;
+      height: 86vh;
+      background: rgba(10, 10, 12, 0.92);
+      border: 2px solid var(--cyber-yellow);
+      box-shadow: 0 0 25px rgba(252, 238, 10, 0.35), inset 0 0 15px rgba(252, 238, 10, 0.1);
+      padding: 25px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      clip-path: polygon(0 0, 96% 0, 100% 6%, 100% 100%, 4% 100%, 0 94%);
+    }
+
+    .ascii-art {
+      color: var(--cyber-yellow);
+      font-size: 13px;
+      line-height: 1.15;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(252, 238, 10, 0.7);
+      margin-bottom: 18px;
+      white-space: pre;
+      text-align: center;
+      border-bottom: 1px dashed var(--cyber-yellow);
+      padding-bottom: 12px;
+    }
+
+    #log-container {
+      flex: 1;
+      overflow-y: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .log-line { margin: 2px 0; }
+    .log-cyan { color: var(--cyber-cyan); }
+    .log-red { color: var(--cyber-red); font-weight: bold; }
+
+    /* Ventana realista de descarga */
+    #download-window {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      max-width: 90%;
+      background: #1a1a1d;
+      border: 1px solid #3c3c42;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+      color: #f1f1f1;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .win-header {
+      background: #101012;
+      padding: 10px 14px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2d2d32;
+      color: var(--cyber-yellow);
+    }
+
+    .win-body { padding: 18px; }
+    .win-filename { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .win-sub { font-size: 12px; color: #a0a0a8; margin-bottom: 14px; }
+
+    .dl-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #2e2e34;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    #dl-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--cyber-yellow);
+      transition: width 0.15s linear;
+    }
+
+    .dl-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #bbb;
+      margin-top: 8px;
+    }
+
+    #closed-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 30;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #555;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix"></canvas>
+  <div class="scanlines"></div>
+
+  <div id="terminal">
+    <pre class="ascii-art">
+  ______  __   ______   _______  ________ 
+ /      \/  | /      \ /       \/        |
+/$$$$$$  $$ |/$$$$$$  |$$$$$$$  $$$$$$$$/ 
+$$ |  $$/$$ |$$ |  $$ |$$ |  $$ |   /$$/  
+$$ |     $$ |$$ |  $$ |$$ |  $$ |  /$$/   
+$$ |   __$$ |$$ |  $$ |$$ |  $$ | /$$/    
+$$ \__/  $$ |$$ \__$$ |$$ |__$$ |/$$/     
+$$    $$/$$ |$$    $$/ $$    $$/ $$ |     
+ $$$$$$/ $$/  $$$$$$/  $$$$$$$/  $$/      
+    </pre>
+    <div id="log-container"></div>
+  </div>
+
+  <div id="download-window">
+    <div class="win-header">
+      <span>Descarga del sistema // C1D27</span>
+      <span>_ □ ×</span>
+    </div>
+    <div class="win-body">
+      <div class="win-filename">datos_usuario_backup.tar.gz</div>
+      <div class="win-sub">De: 185.220.101.4 (Conexión remota)</div>
+      <div class="dl-bar-bg">
+        <div id="dl-bar-fill"></div>
+      </div>
+      <div class="dl-stats">
+        <span id="dl-percent">0% completado</span>
+        <span id="dl-size">0.0 MB / 482.6 MB</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="closed-screen">
+    <p>[ Pestaña cerrada — Simulación ]</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const chars = 'C1D2701#$%&*+=-:/<>?';
+    const fontSize = 14;
+    const columns = Math.floor(canvas.width / fontSize);
+    const drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(5, 5, 5, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#FCEE0A';
+      ctx.font = fontSize + 'px monospace';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    const matrixInterval = setInterval(drawMatrix, 35);
+
+    const logContainer = document.getElementById('log-container');
+    const lines = [
+      { text: "[SYS] Inicializando protocolo C1D27...", cls: "" },
+      { text: "[NET] Conectando al nodo 185.220.101.4...", cls: "log-cyan" },
+      { text: "[OK]  Firewall omitido. Acceso obtenido.", cls: "" },
+      { text: "[SYS] Indexando archivos y sesiones del navegador...", cls: "" },
+      { text: "[WARN] Paquete de datos listo: 482.6 MB", cls: "log-cyan" },
+      { text: "[EXEC] Iniciando descarga externa...", cls: "log-red" }
+    ];
+
+    let index = 0;
+    function printLogs() {
+      if (index < lines.length) {
+        const p = document.createElement('p');
+        p.className = 'log-line ' + lines[index].cls;
+        p.textContent = "> " + lines[index].text;
+        logContainer.appendChild(p);
+        index++;
+        setTimeout(printLogs, Math.random() * 400 + 350);
+      } else {
+        setTimeout(startDownloadWindow, 400);
+      }
+    }
+
+    const downloadWindow = document.getElementById('download-window');
+    const dlBarFill = document.getElementById('dl-bar-fill');
+    const dlPercent = document.getElementById('dl-percent');
+    const dlSize = document.getElementById('dl-size');
+
+    function startDownloadWindow() {
+      downloadWindow.style.display = 'block';
+      let progress = 0;
+      const totalMB = 482.6;
+
+      const dlInterval = setInterval(() => {
+        progress += Math.floor(Math.random() * 7 + 4);
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(dlInterval);
+          setTimeout(triggerNativeAlertsAndClose, 500);
+        }
+        dlBarFill.style.width = progress + '%';
+        dlPercent.textContent = progress + '% completado';
+        const currentMB = ((progress / 100) * totalMB).toFixed(1);
+        dlSize.textContent = `${currentMB} MB / ${totalMB} MB`;
+      }, 180);
+    }
+
+    function triggerNativeAlertsAndClose() {
+      downloadWindow.style.display = 'none';
+
+      // 1. MessageBox nativo real
+      alert("⚠️ ALERTA DEL SISTEMA (C1D27)\n\nTransferencia completada: datos_usuario_backup.tar.gz\nEl navegador se cerrará ahora.");
+
+      // 2. Intenta cerrar la pestaña realmente
+      window.open('', '_self', '');
+      window.close();
+
+      // 3. Si Chrome bloquea el cierre (porque la abriste con doble clic normal),
+      // muestra la pantalla negra y el segundo MessageBox de seguridad
+      clearInterval(matrixInterval);
+      document.getElementById('terminal').style.display = 'none';
+      canvas.style.display = 'none';
+      document.getElementById('closed-screen').style.display = 'flex';
+
+      setTimeout(() => {
+        alert("📱 NOTIFICACIÓN DE SEGURIDAD:\n\nSe descargaron tus datos y sufriste un ciberataque (C1D27). Tu sesión fue cerrada.");
+      }, 300);
+    }
+
+    setTimeout(printLogs, 500);
+  </script>
+</body>
+</html>
