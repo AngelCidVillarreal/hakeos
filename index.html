@@ -49,12 +49,12 @@
     #terminal {
       position: relative;
       z-index: 3;
-      width: min(94vw, 920px);
-      height: min(88dvh, 720px);
+      width: min(96vw, 920px);
+      height: min(90dvh, 720px);
       background: rgba(10, 10, 12, 0.92);
       border: 2px solid var(--cyber-yellow);
       box-shadow: 0 0 25px rgba(252, 238, 10, 0.35), inset 0 0 15px rgba(252, 238, 10, 0.1);
-      padding: clamp(12px, 3vw, 25px);
+      padding: clamp(10px, 2.5vw, 25px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -63,15 +63,15 @@
 
     .ascii-art {
       color: var(--cyber-yellow);
-      font-size: clamp(6.5px, 1.9vw, 13px);
+      font-size: clamp(9.5px, 2.75vw, 15px);
       line-height: 1.15;
       font-weight: bold;
       text-shadow: 0 0 8px rgba(252, 238, 10, 0.7);
-      margin-bottom: clamp(10px, 2vh, 18px);
+      margin-bottom: clamp(12px, 2vh, 18px);
       white-space: pre;
       text-align: center;
       border-bottom: 1px dashed var(--cyber-yellow);
-      padding-bottom: clamp(8px, 1.5vh, 12px);
+      padding-bottom: clamp(10px, 1.5vh, 12px);
       overflow: hidden;
     }
 
@@ -81,12 +81,12 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      font-size: clamp(11px, 2.2vw, 15px);
-      line-height: 1.5;
+      font-size: clamp(14px, 3.9vw, 17px);
+      line-height: 1.55;
       word-break: break-word;
     }
 
-    .log-line { margin: 2px 0; }
+    .log-line { margin: 4px 0; }
     .log-cyan { color: var(--cyber-cyan); }
     .log-red { color: var(--cyber-red); font-weight: bold; }
 
@@ -97,7 +97,7 @@
       z-index: 10;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
-      width: min(92vw, 420px);
+      width: min(94vw, 440px);
       background: #1a1a1d;
       border: 1px solid #3c3c42;
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
@@ -109,8 +109,8 @@
 
     .win-header {
       background: #101012;
-      padding: 10px 14px;
-      font-size: clamp(12px, 2.5vw, 13px);
+      padding: 11px 14px;
+      font-size: clamp(13px, 3.4vw, 14px);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -118,15 +118,15 @@
       color: var(--cyber-yellow);
     }
 
-    .win-body { padding: clamp(14px, 3vw, 18px); }
-    .win-filename { font-size: clamp(13px, 2.8vw, 14px); font-weight: 600; margin-bottom: 4px; word-break: break-all; }
-    .win-sub { font-size: clamp(11px, 2.4vw, 12px); color: #a0a0a8; margin-bottom: 14px; }
+    .win-body { padding: clamp(16px, 3.5vw, 20px); }
+    .win-filename { font-size: clamp(15px, 3.8vw, 16px); font-weight: 600; margin-bottom: 5px; word-break: break-all; }
+    .win-sub { font-size: clamp(12.5px, 3.2vw, 13px); color: #a0a0a8; margin-bottom: 14px; }
 
     .dl-bar-bg {
       width: 100%;
-      height: 8px;
+      height: 10px;
       background: #2e2e34;
-      border-radius: 4px;
+      border-radius: 5px;
       overflow: hidden;
     }
 
@@ -140,9 +140,9 @@
     .dl-stats {
       display: flex;
       justify-content: space-between;
-      font-size: clamp(11px, 2.4vw, 12px);
+      font-size: clamp(12.5px, 3.2vw, 13px);
       color: #bbb;
-      margin-top: 8px;
+      margin-top: 9px;
     }
   </style>
 </head>
@@ -199,9 +199,7 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       }
     }
 
-    // Intento al cargar
     window.addEventListener('load', enterFullscreen);
-    // Respaldo obligatorio para navegadores que piden interacción
     document.addEventListener('click', enterFullscreen, { once: true });
     document.addEventListener('touchstart', enterFullscreen, { once: true });
 
@@ -300,16 +298,13 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       const isIOS = /iPad|iPhone|iPod/.test(ua);
 
       if (isAndroid) {
-        // Abre la app de YouTube en Android (y si no está instalada, cae en el navegador)
         window.location.href = "intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https://www.youtube.com;end";
       } else if (isIOS) {
-        // Intenta abrir la app de YouTube en iPhone/iPad; si no, abre el navegador
         window.location.href = "youtube://";
         setTimeout(() => {
           window.location.href = "https://www.youtube.com";
         }, 1200);
       } else {
-        // En PC / Laptop abre YouTube en el navegador
         window.location.href = "https://www.youtube.com";
       }
     }
