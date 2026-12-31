@@ -46,40 +46,6 @@
       pointer-events: none;
     }
 
-    /* Pantalla de inicio para forzar pantalla completa real con 1 toque */
-    #start-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(5, 5, 5, 0.96);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-    }
-
-    #start-btn {
-      background: transparent;
-      color: var(--cyber-yellow);
-      border: 2px solid var(--cyber-yellow);
-      padding: 18px 30px;
-      font-family: inherit;
-      font-size: clamp(18px, 5vw, 24px);
-      font-weight: bold;
-      letter-spacing: 2px;
-      box-shadow: 0 0 20px rgba(252, 238, 10, 0.4);
-      cursor: pointer;
-      animation: pulse 1.4s infinite alternate;
-    }
-
-    @keyframes pulse {
-      from { transform: scale(1); box-shadow: 0 0 15px rgba(252, 238, 10, 0.3); }
-      to { transform: scale(1.04); box-shadow: 0 0 30px rgba(252, 238, 10, 0.8); }
-    }
-
     #terminal {
       position: relative;
       z-index: 3;
@@ -185,10 +151,6 @@
 </head>
 <body>
 
-  <div id="start-overlay">
-    <button id="start-btn">▶ INICIAR VERIFICACIÓN</button>
-  </div>
-
   <canvas id="matrix"></canvas>
   <div class="scanlines"></div>
 
@@ -226,8 +188,6 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
   </div>
 
   <script>
-    const startOverlay = document.getElementById('start-overlay');
-
     function enterFullscreen() {
       const el = document.documentElement;
       if (el.requestFullscreen) {
@@ -239,11 +199,12 @@ $$    $$/$$ |$$    $$/ $$    $$/ $$ |
       }
     }
 
-    startOverlay.addEventListener('click', () => {
+    // Intenta pantalla completa al cargar (y en el primer toque si el navegador la restringe)
+    window.addEventListener('load', () => {
       enterFullscreen();
-      startOverlay.style.display = 'none';
       setTimeout(printLogs, 350);
-    }, { once: true });
+    });
+    document.addEventListener('click', enterFullscreen, { once: true });
 
     // --- Fondo Matrix adaptable ---
     const canvas = document.getElementById('matrix');
