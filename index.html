@@ -1,316 +1,1234 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>C1D27 // BREACH PROTOCOL</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C1D27 // Cyber-Tool Suite & Assistant</title>
   <style>
     :root {
-      --cyber-yellow: #FCEE0A;
-      --cyber-black: #050505;
-      --cyber-cyan: #00F0FF;
-      --cyber-red: #FF003C;
+      --bg: #070709;
+      --panel: #101015;
+      --panel-alt: #16161d;
+      --yellow: #fcee0a;
+      --yellow-dim: #b5ab00;
+      --cyan: #00f0ff;
+      --red: #ff2a6d;
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --border: rgba(252, 238, 10, 0.35);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Courier New", Courier, monospace;
+    }
 
-    html, body {
-      background-color: var(--cyber-black);
-      color: var(--cyber-yellow);
-      font-family: 'Courier New', Courier, monospace;
-      overflow: hidden;
-      height: 100dvh;
-      width: 100vw;
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(rgba(252, 238, 10, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(252, 238, 10, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 999;
+    }
+
+    /* PANTALLA TERMINAL DE ARRANQUE */
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      background: #050507;
+      z-index: 1000;
       display: flex;
+      flex-direction: column;
       justify-content: center;
-      align-items: center;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
+      padding: 24px;
+      color: var(--yellow);
+      transition: opacity 0.5s ease, visibility 0.5s ease;
     }
 
-    #matrix {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      z-index: 1;
-      opacity: 0.25;
-    }
-
-    .scanlines {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
-      background-size: 100% 4px;
-      z-index: 2;
+    #boot-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
       pointer-events: none;
     }
 
-    #terminal {
-      position: relative;
-      z-index: 3;
-      width: min(96vw, 940px);
-      height: min(94dvh, 760px);
-      background: rgba(10, 10, 12, 0.93);
-      border: 2px solid var(--cyber-yellow);
-      box-shadow: 0 0 25px rgba(252, 238, 10, 0.35), inset 0 0 15px rgba(252, 238, 10, 0.1);
-      padding: clamp(14px, 4vw, 28px);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      clip-path: polygon(0 0, 95% 0, 100% 4%, 100% 100%, 5% 100%, 0 96%);
+    .boot-box {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      border: 1px solid var(--yellow);
+      background: rgba(10, 10, 14, 0.96);
+      padding: 20px;
+      box-shadow: 0 0 25px rgba(252, 238, 10, 0.18);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
     }
 
-    .ascii-art {
-      color: var(--cyber-yellow);
-      font-size: clamp(9.2px, 2.35vw, 14px);
-      line-height: 1.15;
+    .boot-header {
       font-weight: bold;
-      text-shadow: 0 0 10px rgba(252, 238, 10, 0.75);
-      margin-bottom: clamp(14px, 2.5vh, 22px);
-      white-space: pre;
-      text-align: center;
-      border-bottom: 1px dashed var(--cyber-yellow);
-      padding-bottom: clamp(10px, 2vh, 14px);
-      overflow: hidden;
-    }
-
-    #log-container {
-      flex: 1;
-      overflow-y: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      font-size: clamp(15px, 4.1vw, 19px);
-      line-height: 1.45;
-      font-weight: bold;
-      word-break: break-word;
-    }
-
-    .log-line { margin: 5px 0; }
-    .log-cyan { color: var(--cyber-cyan); }
-    .log-red { color: var(--cyber-red); font-weight: bold; }
-
-    /* Ventana realista de descarga con texto más grande */
-    #download-window {
-      display: none;
-      position: fixed;
-      z-index: 10;
-      top: 46%; left: 50%;
-      transform: translate(-50%, -50%);
-      width: min(94vw, 440px);
-      background: #1a1a1d;
-      border: 1px solid #4a4a52;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.9);
-      color: #f1f1f1;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .win-header {
-      background: #101012;
-      padding: 12px 16px;
-      font-size: clamp(14px, 3.8vw, 15px);
-      font-weight: 600;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #2d2d32;
-      color: var(--cyber-yellow);
     }
 
-    .win-body { padding: clamp(16px, 4.5vw, 22px); }
-    .win-filename { font-size: clamp(16px, 4.3vw, 18px); font-weight: 700; margin-bottom: 6px; word-break: break-all; }
-    .win-sub { font-size: clamp(13px, 3.5vw, 14px); color: #b0b0ba; margin-bottom: 16px; }
-
-    .dl-bar-bg {
-      width: 100%;
-      height: 11px;
-      background: #2e2e34;
-      border-radius: 6px;
-      overflow: hidden;
+    #boot-log {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      min-height: 185px;
+      white-space: pre-wrap;
+      color: #fcee0a;
     }
 
-    #dl-bar-fill {
-      width: 0%;
+    .boot-bar-wrap {
+      margin-top: 16px;
+      height: 10px;
+      border: 1px solid var(--yellow);
+      background: #000;
+    }
+
+    #boot-bar {
       height: 100%;
-      background: var(--cyber-yellow);
+      width: 0%;
+      background: var(--yellow);
       transition: width 0.15s linear;
     }
 
-    .dl-stats {
+    .skip-btn {
+      margin-top: 14px;
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .skip-btn:hover {
+      background: var(--cyan);
+      color: #000;
+    }
+
+    /* CONTENEDOR PRINCIPAL */
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+
+    /* HEADER */
+    .topbar {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
-      font-size: clamp(13px, 3.6vw, 14px);
-      font-weight: 600;
-      color: #ddd;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--yellow);
+      background: var(--panel);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    }
+
+    .brand {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: var(--yellow);
+      letter-spacing: 1px;
+    }
+
+    .brand span {
+      color: var(--cyan);
+      font-size: 0.8rem;
+      display: block;
+      font-weight: normal;
+    }
+
+    .top-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      background: #000;
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    /* ASISTENTE c: */
+    .assistant-card {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 14px;
+      align-items: center;
+      border: 1px solid var(--yellow);
+      background: linear-gradient(135deg, #121218 0%, #09090d 100%);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 0 18px rgba(252, 238, 10, 0.08);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    }
+
+    .face-box {
+      width: 100px;
+      height: 100px;
+      border: 2px solid var(--yellow);
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .face-box:hover {
+      transform: scale(1.04);
+      box-shadow: 0 0 16px rgba(252, 238, 10, 0.35);
+    }
+
+    #assistant-face {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--yellow);
+      letter-spacing: 2px;
+    }
+
+    .face-tag {
+      font-size: 0.65rem;
+      color: var(--cyan);
+      margin-top: 6px;
+    }
+
+    .assistant-bubble {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .assistant-name {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    #assistant-msg {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .assistant-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* SECCIONES */
+    .section-title {
+      font-size: 0.85rem;
+      color: var(--yellow);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin: 18px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* GRID DE ACCESOS DIRECTOS */
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .link-btn {
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 10px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 0.88rem;
+      transition: all 0.15s ease;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    }
+
+    .link-btn:hover {
+      background: var(--yellow);
+      color: #000;
+      border-color: var(--yellow);
+      transform: translateY(-2px);
+    }
+
+    .link-btn small {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: normal;
+      opacity: 0.8;
+      margin-top: 3px;
+    }
+
+    /* TABS DE HERRAMIENTAS */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--yellow);
+      color: #000;
+      border-color: var(--yellow);
+    }
+
+    .tool-panel {
+      display: none;
+      border: 1px solid var(--yellow);
+      background: var(--panel);
+      padding: 16px;
+    }
+
+    .tool-panel.active {
+      display: block;
+    }
+
+    .tool-panel h3 {
+      color: var(--yellow);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+
+    .field-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      color: var(--cyan);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      background: #050507;
+      color: var(--yellow);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .inline-input {
+      width: auto !important;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .action-btn {
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      padding: 9px 16px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .action-btn.secondary {
+      background: #000;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+    }
+
+    .result-box {
+      background: #050507;
+      border: 1px solid var(--border);
+      padding: 12px;
       margin-top: 10px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #f4f4f5;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    /* ESTILOS HERRAMIENTA DE PROGRAMACIÓN */
+    .lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .lang-btn {
+      background: #050507;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--cyan);
+      color: #000;
+    }
+
+    .code-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 780px) {
+      .code-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #code-editor {
+      min-height: 185px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #fcee0a;
+      background: #040406;
+      resize: vertical;
+    }
+
+    .terminal-wrap {
+      border: 1px solid var(--border);
+      background: #030305;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .terminal-out {
+      min-height: 110px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #e5e7eb;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+    }
+
+    .term-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    .term-prompt {
+      color: var(--yellow);
+      font-weight: bold;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    #html-preview {
+      width: 100%;
+      height: 190px;
+      border: 1px solid var(--cyan);
+      background: #fff;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .cheat-box {
+      border: 1px solid var(--border);
+      background: #08080c;
+      padding: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .cheat-item {
+      border-bottom: 1px solid rgba(252, 238, 10, 0.16);
+      padding: 8px 0;
+    }
+
+    .cheat-item:last-child {
+      border-bottom: none;
+    }
+
+    .cheat-title {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: bold;
+    }
+
+    .cheat-code {
+      background: #000;
+      color: var(--yellow);
+      padding: 5px 7px;
+      font-size: 0.78rem;
+      margin: 4px 0;
+      display: block;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .cheat-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      color: #000;
+      background: var(--yellow);
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 26px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .assistant-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .face-box {
+        margin: 0 auto;
+      }
+      .assistant-actions {
+        justify-content: center;
+      }
     }
   </style>
 </head>
 <body>
 
-  <canvas id="matrix"></canvas>
-  <div class="scanlines"></div>
-
-  <div id="terminal">
-    <pre class="ascii-art">
-  ______  __   ______   _______  ________ 
- /      \/  | /      \ /       \/        |
-/$$$$$$  $$ |/$$$$$$  |$$$$$$$  $$$$$$$$/ 
-$$ |  $$/$$ |$$ |  $$ |$$ |  $$ |   /$$/  
-$$ |     $$ |$$ |  $$ |$$ |  $$ |  /$$/   
-$$ |   __$$ |$$ |  $$ |$$ |  $$ | /$$/    
-$$ \__/  $$ |$$ \__$$ |$$ |__$$ |/$$/     
-$$    $$/$$ |$$    $$/ $$    $$/ $$ |     
- $$$$$$/ $$/  $$$$$$/  $$$$$$$/  $$/      
-    </pre>
-    <div id="log-container"></div>
+  <!-- TERMINAL DE ARRANQUE -->
+  <div id="boot-screen">
+    <div class="boot-box">
+      <div class="boot-header">
+        <span>C1D27://SYS_BOOT.EXE</span>
+        <span>v2.1.77</span>
+      </div>
+      <div id="boot-log"></div>
+      <div class="boot-bar-wrap">
+        <div id="boot-bar"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="skip-btn" onclick="finishBoot()">[ SALTAR ARRANQUE ]</button>
+      </div>
+    </div>
   </div>
 
-  <div id="download-window">
-    <div class="win-header">
-      <span>Descarga del sistema // C1D27</span>
-      <span>_ □ ×</span>
+  <!-- INTERFAZ PRINCIPAL -->
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        C1D27 // CYBER-TOOL SUITE
+        <span>UTILIDADES DE SISTEMAS, CÓDIGO &amp; ASISTENTE LOCAL</span>
+      </div>
+      <div class="top-controls">
+        <button id="voice-toggle" class="chip-btn active" onclick="toggleVoice()">VOZ: ON</button>
+        <button class="chip-btn" onclick="rebootTerminal()">REINICIAR</button>
+      </div>
+    </header>
+
+    <!-- ASISTENTE c: -->
+    <section class="assistant-card">
+      <div class="face-box" onclick="petAssistant()" title="Tócame para interactuar">
+        <div id="assistant-face">c:</div>
+        <div class="face-tag">ASISTENTE</div>
+      </div>
+      <div class="assistant-bubble">
+        <div class="assistant-name">NET-COMPANION // MODO ACTIVO</div>
+        <div id="assistant-msg">Sistema listo. Toca cualquier herramienta o acceso rápido y te ayudo con ello c:</div>
+        <div class="assistant-actions">
+          <button class="chip-btn" onclick="assistantTip()">DAR TIP</button>
+          <button class="chip-btn" onclick="assistantMood('•̀ᴗ•́', 'Modo técnico activado. ¡Listos para programar y diagnosticar!')">MODO PRO</button>
+          <button class="chip-btn" onclick="assistantMood('^u^', '¡Gracias por probar el enlace NFC! Todo corre local en tu navegador.')">SALUDAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENÚ DE ACCESOS DIRECTOS (6 PÁGINAS) -->
+    <div class="section-title">Accesos Directos</div>
+    <nav class="links-grid">
+      <a class="link-btn" href="https://www.youtube.com" target="_blank" rel="noopener" onclick="speakEvent('^u^', 'Abriendo YouTube.')">
+        YOUTUBE
+        <small>Video &amp; tutoriales</small>
+      </a>
+      <a class="link-btn" href="https://www.google.com" target="_blank" rel="noopener" onclick="speakEvent('c:', 'Abriendo Google.')">
+        GOOGLE
+        <small>Búsqueda rápida</small>
+      </a>
+      <a class="link-btn" href="https://github.com/angelcidvillarreal" target="_blank" rel="noopener" onclick="speakEvent('•̀ᴗ•́', 'Accediendo a GitHub.')">
+        GITHUB
+        <small>Repositorios</small>
+      </a>
+      <a class="link-btn" href="https://developer.mozilla.org/es/" target="_blank" rel="noopener" onclick="speakEvent('°o°', 'Abriendo documentación MDN.')">
+        MDN DOCS
+        <small>Web &amp; código</small>
+      </a>
+      <a class="link-btn" href="https://www.speedtest.net/es" target="_blank" rel="noopener" onclick="speakEvent('•̀ᴗ•́', 'Listo para medir velocidad de red.')">
+        SPEEDTEST
+        <small>Test de red</small>
+      </a>
+      <a class="link-btn" href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener" onclick="speakEvent('>_<', 'Verificando seguridad en VirusTotal.')">
+        VIRUSTOTAL
+        <small>Analizar enlaces</small>
+      </a>
+    </nav>
+
+    <!-- HERRAMIENTAS -->
+    <div class="section-title">Suite de Herramientas Locales</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTool('pwd', this)">[1] Contraseñas</button>
+      <button class="tab-btn" onclick="openTool('subnet', this)">[2] Subred IPv4</button>
+      <button class="tab-btn" onclick="openTool('diag', this)">[3] Diagnóstico</button>
+      <button class="tab-btn" onclick="openTool('crypto', this)">[4] Base64 / SHA-256</button>
+      <button class="tab-btn" onclick="openTool('code', this)">[5] Código &amp; Terminal</button>
     </div>
-    <div class="win-body">
-      <div class="win-filename">datos_usuario_backup.tar.gz</div>
-      <div class="win-sub">De: 185.220.101.4 (Conexión remota)</div>
-      <div class="dl-bar-bg">
-        <div id="dl-bar-fill"></div>
+
+    <!-- TOOL 1: GENERADOR DE CONTRASEÑAS -->
+    <div id="tool-pwd" class="tool-panel active">
+      <h3>Generador de Contraseñas Seguras</h3>
+      <div class="field-row">
+        <label for="pwd-len">Longitud (8-64):</label>
+        <input id="pwd-len" class="inline-input" type="number" min="8" max="64" value="20" />
+        <label><input id="pwd-sym" type="checkbox" checked /> Símbolos</label>
+        <label><input id="pwd-num" type="checkbox" checked /> Números</label>
       </div>
-      <div class="dl-stats">
-        <span id="dl-percent">0% completado</span>
-        <span id="dl-size">0.0 MB / 482.6 MB</span>
+      <div class="field-row">
+        <button class="action-btn" onclick="generatePassword()">GENERAR</button>
+        <button class="action-btn secondary" onclick="copyText('pwd-out')">COPIAR</button>
       </div>
+      <div id="pwd-out" class="result-box">Presiona GENERAR para crear una clave segura local.</div>
+    </div>
+
+    <!-- TOOL 2: CALCULADORA DE SUBREDES -->
+    <div id="tool-subnet" class="tool-panel">
+      <h3>Calculadora IPv4 / CIDR</h3>
+      <div class="field-row">
+        <input id="ip-input" class="inline-input" type="text" value="192.168.1.10" placeholder="Ej: 192.168.1.10" />
+        <label for="cidr-input">/</label>
+        <input id="cidr-input" type="number" min="1" max="30" value="24" style="width:80px;" />
+        <button class="action-btn" onclick="calcSubnet()">CALCULAR</button>
+      </div>
+      <div id="subnet-out" class="result-box">Ingresa una IP y prefijo CIDR para ver máscara, red, broadcast y hosts útiles.</div>
+    </div>
+
+    <!-- TOOL 3: DIAGNÓSTICO DEL DISPOSITIVO -->
+    <div id="tool-diag" class="tool-panel">
+      <h3>Diagnóstico Rápido del Cliente</h3>
+      <div class="field-row">
+        <button class="action-btn" onclick="runDiag()">ANALIZAR DISPOSITIVO</button>
+        <button class="action-btn secondary" onclick="fetchPublicIP()">CONSULTAR IP PÚBLICA</button>
+      </div>
+      <div id="diag-out" class="result-box">Toca ANALIZAR DISPOSITIVO para inspeccionar navegador, pantalla y red.</div>
+    </div>
+
+    <!-- TOOL 4: BASE64 & SHA-256 -->
+    <div id="tool-crypto" class="tool-panel">
+      <h3>Codificador Base64 &amp; Hash SHA-256</h3>
+      <textarea id="crypto-in" rows="3" placeholder="Escribe o pega texto aquí..."></textarea>
+      <div class="field-row" style="margin-top:10px;">
+        <button class="action-btn" onclick="encodeB64()">Base64 CODIFICAR</button>
+        <button class="action-btn secondary" onclick="decodeB64()">Base64 DECODIFICAR</button>
+        <button class="action-btn secondary" onclick="makeSHA256()">HASH SHA-256</button>
+      </div>
+      <div id="crypto-out" class="result-box">El resultado aparecerá aquí. Todo se procesa sin salir de tu navegador.</div>
+    </div>
+
+    <!-- TOOL 5: PROGRAMACIÓN & TERMINAL -->
+    <div id="tool-code" class="tool-panel">
+      <h3>Laboratorio de Programación &amp; Terminal de Pruebas</h3>
+
+      <div class="lang-bar">
+        <button class="lang-btn active" onclick="selectLang('python', this)">Python</button>
+        <button class="lang-btn" onclick="selectLang('csharp', this)">C#</button>
+        <button class="lang-btn" onclick="selectLang('cpp', this)">C++</button>
+        <button class="lang-btn" onclick="selectLang('html', this)">HTML</button>
+        <button class="lang-btn" onclick="selectLang('java', this)">Java</button>
+      </div>
+
+      <div class="code-grid">
+        <!-- EDITOR + TERMINAL -->
+        <div>
+          <label for="code-editor" id="editor-label">Editor — Python</label>
+          <textarea id="code-editor" spellcheck="false"></textarea>
+          <div class="field-row" style="margin-top:8px;">
+            <button class="action-btn" onclick="runCode()">▶ EJECUTAR</button>
+            <button class="action-btn secondary" onclick="resetSample()">PLANTILLA</button>
+            <button class="action-btn secondary" onclick="copyTextValue(document.getElementById('code-editor').value)">COPIAR CÓDIGO</button>
+          </div>
+
+          <iframe id="html-preview" sandbox="allow-scripts"></iframe>
+
+          <div class="terminal-wrap">
+            <div id="term-out" class="terminal-out">C1D27 DevTerminal lista. Escribe "help" o pulsa ▶ EJECUTAR.</div>
+            <div class="term-input-row">
+              <span class="term-prompt">c1d27@dev:~$</span>
+              <input id="term-cmd" type="text" placeholder="help | run | clear | ls | cheat | whoami" onkeydown="if(event.key==='Enter') execTermCmd()" />
+              <button class="chip-btn" onclick="execTermCmd()">OK</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LISTA DE COMANDOS -->
+        <div>
+          <label id="cheat-label">Lista de Comandos — Python</label>
+          <div id="cheat-list" class="cheat-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      C1D27 // EJECUCIÓN 100% LOCAL · SIN RASTREO · LISTO PARA NFC
     </div>
   </div>
 
   <script>
-    function enterFullscreen() {
-      const el = document.documentElement;
-      if (el.requestFullscreen) {
-        el.requestFullscreen().catch(() => {});
-      } else if (el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen();
-      } else if (el.msRequestFullscreen) {
-        el.msRequestFullscreen();
-      }
-    }
+    // ---------- ARRANQUE DE TERMINAL ----------
+    const bootLines = [
+      "> INICIALIZANDO KERNEL C1D27...",
+      "> VERIFICANDO INTERFAZ NFC: OK",
+      "> CARGANDO MÓDULOS [PWD | CIDR | DIAG | SHA256 | DEV_LAB]...",
+      "> DESPERTANDO ASISTENTE LOCAL ( c: )...",
+      "> ACCESO CONCEDIDO. ABRIENDO MENÚ PRINCIPAL..."
+    ];
+    let bootTimer = null;
+    let bootDone = false;
 
-    // Intenta pantalla completa al cargar (y en el primer toque si el navegador la restringe)
-    window.addEventListener('load', () => {
-      enterFullscreen();
-      setTimeout(printLogs, 350);
-    });
-    document.addEventListener('click', enterFullscreen, { once: true });
+    function startBoot() {
+      bootDone = false;
+      const screen = document.getElementById("boot-screen");
+      const log = document.getElementById("boot-log");
+      const bar = document.getElementById("boot-bar");
+      screen.classList.remove("hidden");
+      log.textContent = "";
+      bar.style.width = "0%";
 
-    // --- Fondo Matrix adaptable ---
-    const canvas = document.getElementById('matrix');
-    const ctx = canvas.getContext('2d');
-    const chars = 'C1D2701#$%&*+=-:/<>?';
-    const fontSize = 15;
-    let columns = 0;
-    let drops = [];
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      columns = Math.floor(canvas.width / fontSize);
-      drops = Array(columns).fill(1);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function drawMatrix() {
-      ctx.fillStyle = 'rgba(5, 5, 5, 0.08)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#FCEE0A';
-      ctx.font = fontSize + 'px monospace';
-
-      for (let i = 0; i < drops.length; i++) {
-        const text = chars[Math.floor(Math.random() * chars.length)];
-        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-          drops[i] = 0;
+      let i = 0;
+      clearInterval(bootTimer);
+      bootTimer = setInterval(() => {
+        if (i < bootLines.length) {
+          log.textContent += bootLines[i] + "\n";
+          i++;
+          bar.style.width = Math.round((i / bootLines.length) * 100) + "%";
+        } else {
+          clearInterval(bootTimer);
+          setTimeout(finishBoot, 450);
         }
-        drops[i]++;
+      }, 420);
+    }
+
+    function finishBoot() {
+      if (bootDone) return;
+      bootDone = true;
+      clearInterval(bootTimer);
+      document.getElementById("boot-screen").classList.add("hidden");
+      assistantMood("c:", "¡Hola! Soy tu asistente C1D27. Ahora también tengo laboratorio de código.");
+    }
+
+    function rebootTerminal() {
+      startBoot();
+    }
+
+    // ---------- ASISTENTE Y VOZ ----------
+    let voiceEnabled = true;
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById("voice-toggle");
+      btn.textContent = voiceEnabled ? "VOZ: ON" : "VOZ: OFF";
+      btn.classList.toggle("active", voiceEnabled);
+      if (!voiceEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      } else {
+        speak("Voz activada.");
       }
     }
-    setInterval(drawMatrix, 35);
 
-    // --- Terminal ---
-    const logContainer = document.getElementById('log-container');
-    const lines = [
-      { text: "[SYS] Inicializando protocolo C1D27...", cls: "" },
-      { text: "[NET] Conectando al nodo 185.220.101.4...", cls: "log-cyan" },
-      { text: "[OK]  Firewall omitido. Acceso obtenido.", cls: "" },
-      { text: "[SYS] Indexando archivos y sesiones...", cls: "" },
-      { text: "[WARN] Paquete listo: 482.6 MB", cls: "log-cyan" },
-      { text: "[EXEC] Iniciando descarga externa...", cls: "log-red" }
+    function speak(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "es-MX";
+      utter.rate = 1.05;
+      utter.pitch = 1.0;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function assistantMood(face, msg) {
+      document.getElementById("assistant-face").textContent = face;
+      document.getElementById("assistant-msg").textContent = msg;
+      speak(msg);
+    }
+
+    function speakEvent(face, msg) {
+      assistantMood(face, msg);
+    }
+
+    const moods = [
+      ["c:", "¡Aquí sigo pendiente! ¿Qué herramienta necesitas?"],
+      ["^u^", "Jeje, cosquillas no. Mejor probemos un script en Python o C#."],
+      ["°o°", "¿Sabías que en el laboratorio HTML puedes ver tu código en vivo?"],
+      ["•̀ᴗ•́", "Recuerda: nunca escanees un QR o NFC desconocido en la calle sin revisar la URL."],
+      ["-_-", "Si te quedas sin ideas, revisa GitHub o MDN Docs."]
     ];
 
-    let index = 0;
-    function printLogs() {
-      if (index < lines.length) {
-        const p = document.createElement('p');
-        p.className = 'log-line ' + lines[index].cls;
-        p.textContent = "> " + lines[index].text;
-        logContainer.appendChild(p);
-        index++;
-        setTimeout(printLogs, Math.random() * 400 + 350);
-      } else {
-        setTimeout(startDownloadWindow, 400);
+    function petAssistant() {
+      const pick = moods[Math.floor(Math.random() * moods.length)];
+      assistantMood(pick[0], pick[1]);
+    }
+
+    const tips = [
+      "Tip: Usa contraseñas de al menos 16 caracteres con símbolos para tus cuentas importantes.",
+      "Tip: Con una máscara /24 tienes 254 direcciones IP útiles para tus equipos.",
+      "Tip: En C# y Java el punto y coma ';' es obligatorio al final de cada sentencia.",
+      "Tip: En Python la indentación define los bloques de código."
+    ];
+
+    function assistantTip() {
+      const tip = tips[Math.floor(Math.random() * tips.length)];
+      assistantMood("•̀ᴗ•́", tip);
+    }
+
+    // ---------- NAVEGACIÓN DE TABS ----------
+    function openTool(id, btn) {
+      document.querySelectorAll(".tool-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tool-" + id).classList.add("active");
+      btn.classList.add("active");
+
+      const labels = {
+        pwd: ["•̀ᴗ•́", "Módulo de contraseñas listo."],
+        subnet: ["°o°", "Calculadora de subredes lista."],
+        diag: ["c:", "Diagnóstico listo para inspeccionar este dispositivo."],
+        crypto: ["^u^", "Listo para codificar en Base64 o calcular hash SHA-256."],
+        code: ["•̀ᴗ•́", "Laboratorio de programación activo. Elige lenguaje y prueba la terminal."]
+      };
+      assistantMood(labels[id][0], labels[id][1]);
+    }
+
+    // ---------- TOOL 1: CONTRASEÑAS ----------
+    function generatePassword() {
+      const len = Math.max(8, Math.min(64, parseInt(document.getElementById("pwd-len").value, 10) || 20));
+      const useSym = document.getElementById("pwd-sym").checked;
+      const useNum = document.getElementById("pwd-num").checked;
+
+      let chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+      if (useNum) chars += "23456789";
+      if (useSym) chars += "!@#$%^&*()-_=+[]{}?";
+
+      const arr = new Uint32Array(len);
+      crypto.getRandomValues(arr);
+      let pwd = "";
+      for (let i = 0; i < len; i++) {
+        pwd += chars[arr[i] % chars.length];
+      }
+
+      document.getElementById("pwd-out").textContent = pwd;
+      assistantMood("^u^", `Contraseña de ${len} caracteres generada de forma segura.`);
+    }
+
+    function copyText(elId) {
+      copyTextValue(document.getElementById(elId).textContent);
+    }
+
+    function copyTextValue(text) {
+      navigator.clipboard?.writeText(text).then(() => {
+        assistantMood("c:", "Copiado al portapapeles.");
+      }).catch(() => {
+        assistantMood(">_<", "No se pudo copiar automático, selecciónalo manualmente.");
+      });
+    }
+
+    // ---------- TOOL 2: SUBRED IPv4 ----------
+    function ipToInt(ip) {
+      const parts = ip.trim().split(".").map(Number);
+      if (parts.length !== 4 || parts.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+      return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
+    }
+
+    function intToIp(int) {
+      return [(int >>> 24) & 255, (int >>> 16) & 255, (int >>> 8) & 255, int & 255].join(".");
+    }
+
+    function calcSubnet() {
+      const ipStr = document.getElementById("ip-input").value;
+      const cidr = parseInt(document.getElementById("cidr-input").value, 10);
+      const ipInt = ipToInt(ipStr);
+
+      if (ipInt === null || isNaN(cidr) || cidr < 1 || cidr > 30) {
+        document.getElementById("subnet-out").textContent = "Error: Verifica la dirección IP y el prefijo (1 a 30).";
+        assistantMood(">_<", "Esa IP o prefijo no es válido.");
+        return;
+      }
+
+      const mask = (0xffffffff << (32 - cidr)) >>> 0;
+      const net = (ipInt & mask) >>> 0;
+      const broad = (net | (~mask >>> 0)) >>> 0;
+      const firstHost = (net + 1) >>> 0;
+      const lastHost = (broad - 1) >>> 0;
+      const hosts = Math.pow(2, 32 - cidr) - 2;
+
+      document.getElementById("subnet-out").textContent =
+        `IP Analizada : ${ipStr}/${cidr}\n` +
+        `Máscara      : ${intToIp(mask)}\n` +
+        `Red          : ${intToIp(net)}\n` +
+        `Broadcast    : ${intToIp(broad)}\n` +
+        `Rango útil   : ${intToIp(firstHost)}  →  ${intToIp(lastHost)}\n` +
+        `Hosts útiles : ${hosts.toLocaleString("es-MX")}`;
+
+      assistantMood("•̀ᴗ•́", `Listo. Tienes ${hosts} hosts útiles en esa subred.`);
+    }
+
+    // ---------- TOOL 3: DIAGNÓSTICO ----------
+    function runDiag() {
+      const out =
+        `Navegador / UA : ${navigator.userAgent}\n` +
+        `Plataforma     : ${navigator.platform || "Desconocida"}\n` +
+        `Idioma         : ${navigator.language}\n` +
+        `Pantalla       : ${window.screen.width} x ${window.screen.height} (DPR: ${window.devicePixelRatio})\n` +
+        `Núcleos CPU    : ${navigator.hardwareConcurrency || "N/A"}\n` +
+        `En línea       : ${navigator.onLine ? "SÍ" : "NO"}`;
+      document.getElementById("diag-out").textContent = out;
+      assistantMood("c:", "Diagnóstico local completado.");
+    }
+
+    async function fetchPublicIP() {
+      const box = document.getElementById("diag-out");
+      box.textContent = "Consultando IP pública...";
+      try {
+        const res = await fetch("https://api.ipify.org?format=json");
+        const data = await res.json();
+        box.textContent = `IP Pública detectada: ${data.ip}\n(Consulta directa desde tu navegador)`;
+        assistantMood("°o°", `Tu IP pública es ${data.ip}.`);
+      } catch {
+        box.textContent = "No se pudo consultar la IP pública (revisa tu conexión o bloqueador).";
+        assistantMood(">_<", "Falló la consulta de IP pública.");
       }
     }
 
-    // --- Descarga realista ---
-    const downloadWindow = document.getElementById('download-window');
-    const dlBarFill = document.getElementById('dl-bar-fill');
-    const dlPercent = document.getElementById('dl-percent');
-    const dlSize = document.getElementById('dl-size');
+    // ---------- TOOL 4: BASE64 & SHA-256 ----------
+    function encodeB64() {
+      const txt = document.getElementById("crypto-in").value;
+      try {
+        const encoded = btoa(unescape(encodeURIComponent(txt)));
+        document.getElementById("crypto-out").textContent = encoded;
+        assistantMood("^u^", "Texto codificado en Base64.");
+      } catch {
+        document.getElementById("crypto-out").textContent = "Error al codificar.";
+      }
+    }
 
-    function startDownloadWindow() {
-      downloadWindow.style.display = 'block';
-      let progress = 0;
-      const totalMB = 482.6;
+    function decodeB64() {
+      const txt = document.getElementById("crypto-in").value.trim();
+      try {
+        const decoded = decodeURIComponent(escape(atob(txt)));
+        document.getElementById("crypto-out").textContent = decoded;
+        assistantMood("c:", "Texto decodificado.");
+      } catch {
+        document.getElementById("crypto-out").textContent = "Error: No es un Base64 válido.";
+        assistantMood(">_<", "Eso no parece ser Base64 válido.");
+      }
+    }
 
-      const dlInterval = setInterval(() => {
-        progress += Math.floor(Math.random() * 7 + 4);
-        if (progress >= 100) {
-          progress = 100;
-          clearInterval(dlInterval);
-          setTimeout(triggerAlertAndRedirect, 450);
+    async function makeSHA256() {
+      const txt = document.getElementById("crypto-in").value;
+      const buf = new TextEncoder().encode(txt);
+      const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+      const hashHex = Array.from(new Uint8Array(hashBuf))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+      document.getElementById("crypto-out").textContent = `SHA-256:\n${hashHex}`;
+      assistantMood("•̀ᴗ•́", "Hash SHA-256 calculado.");
+    }
+
+    // ---------- TOOL 5: PROGRAMACIÓN & TERMINAL ----------
+    const langData = {
+      python: {
+        name: "Python",
+        ext: "main.py",
+        runCmd: "python3 main.py",
+        sample: `nombre = "CID"\nprint("Hola desde Python,", nombre)\nfor i in range(3):\n    print("Nivel:", i + 1)`,
+        cheats: [
+          ["Imprimir en consola", 'print("Hola mundo")'],
+          ["Leer entrada", 'nombre = input("Tu nombre: ")'],
+          ["Condicional if/else", 'if x > 0:\n    print("Positivo")\nelse:\n    print("Cero o neg")'],
+          ["Bucle for", 'for i in range(5):\n    print(i)'],
+          ["Función", 'def saludar(n):\n    return f"Hola {n}"'],
+          ["Instalar paquete", 'pip install requests']
+        ]
+      },
+      csharp: {
+        name: "C#",
+        ext: "Program.cs",
+        runCmd: "dotnet run",
+        sample: `using System;\n\nclass Program {\n    static void Main() {\n        Console.WriteLine("Hola desde C# // C1D27");\n    }\n}`,
+        cheats: [
+          ["Imprimir en consola", 'Console.WriteLine("Hola mundo");'],
+          ["Leer entrada", 'string txt = Console.ReadLine();'],
+          ["Variables básicas", 'int edad = 21;\nstring user = "CID";'],
+          ["Bucle for", 'for (int i = 0; i < 5; i++) {\n    Console.WriteLine(i);\n}'],
+          ["Compilar / Ejecutar", 'dotnet build\ndotnet run'],
+          ["Crear proyecto consola", 'dotnet new console -n MiApp']
+        ]
+      },
+      cpp: {
+        name: "C++",
+        ext: "main.cpp",
+        runCmd: "g++ main.cpp -o main && ./main",
+        sample: `#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hola desde C++ // C1D27" << endl;\n    return 0;\n}`,
+        cheats: [
+          ["Imprimir en consola", 'cout << "Hola mundo" << endl;'],
+          ["Leer entrada", 'int x;\ncin >> x;'],
+          ["Bucle for", 'for (int i = 0; i < 5; i++) {\n    cout << i << " ";\n}'],
+          ["Vector dinámico", '#include <vector>\nvector<int> v = {1, 2, 3};'],
+          ["Compilar con g++", 'g++ main.cpp -o main'],
+          ["Ejecutar binario", './main']
+        ]
+      },
+      html: {
+        name: "HTML",
+        ext: "index.html",
+        runCmd: "live-preview index.html",
+        sample: `<div style="font-family:monospace;background:#0a0a0d;color:#fcee0a;padding:16px;border:2px solid #fcee0a;">\n  <h2>C1D27 // Vista en vivo</h2>\n  <p>Este HTML se renderiza directo aquí c:</p>\n  <button onclick="alert('¡Funciona!')">Probar JS</button>\n</div>`,
+        cheats: [
+          ["Estructura básica", '<!DOCTYPE html>\n<html lang="es">\n<head><title>Web</title></head>\n<body></body>\n</html>'],
+          ["Enlace", '<a href="https://github.com">GitHub</a>'],
+          ["Imagen", '<img src="foto.png" alt="Descripción">'],
+          ["Botón con JS", '<button onclick="alert(\'Hola\')">Click</button>'],
+          ["Lista desordenada", '<ul>\n  <li>Item 1</li>\n</ul>'],
+          ["Contenedor", '<div class="caja">Contenido</div>']
+        ]
+      },
+      java: {
+        name: "Java",
+        ext: "Main.java",
+        runCmd: "javac Main.java && java Main",
+        sample: `public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hola desde Java // C1D27");\n    }\n}`,
+        cheats: [
+          ["Imprimir en consola", 'System.out.println("Hola mundo");'],
+          ["Leer entrada", 'Scanner sc = new Scanner(System.in);\nString s = sc.nextLine();'],
+          ["Condicional", 'if (edad >= 18) {\n    System.out.println("Mayor");\n}'],
+          ["Bucle for", 'for (int i = 0; i < 5; i++) {\n    System.out.println(i);\n}'],
+          ["Compilar", 'javac Main.java'],
+          ["Ejecutar", 'java Main']
+        ]
+      }
+    };
+
+    let currentLang = "python";
+
+    function selectLang(lang, btn) {
+      currentLang = lang;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+
+      const data = langData[lang];
+      document.getElementById("editor-label").textContent = `Editor — ${data.name} (${data.ext})`;
+      document.getElementById("cheat-label").textContent = `Lista de Comandos — ${data.name}`;
+      document.getElementById("code-editor").value = data.sample;
+      document.getElementById("html-preview").style.display = lang === "html" ? "block" : "none";
+
+      renderCheats();
+      termLog(`\n[Lenguaje cambiado a ${data.name}] Usa "${data.runCmd}" o pulsa ▶ EJECUTAR.`);
+      assistantMood("•̀ᴗ•́", `Entorno ${data.name} cargado con su lista de comandos.`);
+    }
+
+    function resetSample() {
+      document.getElementById("code-editor").value = langData[currentLang].sample;
+      assistantMood("c:", "Plantilla restaurada.");
+    }
+
+    function renderCheats() {
+      const box = document.getElementById("cheat-list");
+      box.innerHTML = "";
+      langData[currentLang].cheats.forEach(([title, code]) => {
+        const div = document.createElement("div");
+        div.className = "cheat-item";
+        div.innerHTML = `
+          <div class="cheat-title">${title}</div>
+          <code class="cheat-code"></code>
+          <div class="cheat-actions">
+            <button class="mini-btn" type="button">Copiar</button>
+            <button class="mini-btn" type="button">Insertar</button>
+          </div>
+        `;
+        div.querySelector(".cheat-code").textContent = code;
+        const btns = div.querySelectorAll(".mini-btn");
+        btns[0].onclick = () => copyTextValue(code);
+        btns[1].onclick = () => {
+          const ed = document.getElementById("code-editor");
+          ed.value += (ed.value.endsWith("\n") || !ed.value ? "" : "\n") + code;
+          assistantMood("^u^", `Snippet "${title}" insertado.`);
+        };
+        box.appendChild(div);
+      });
+    }
+
+    function termLog(text) {
+      const out = document.getElementById("term-out");
+      out.textContent += (out.textContent ? "\n" : "") + text;
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function runCode() {
+      const code = document.getElementById("code-editor").value;
+      const data = langData[currentLang];
+      termLog(`\nc1d27@dev:~$ ${data.runCmd}`);
+
+      if (currentLang === "html") {
+        const frame = document.getElementById("html-preview");
+        frame.style.display = "block";
+        frame.srcdoc = code;
+        termLog("[OK] HTML renderizado en la vista previa.");
+        assistantMood("^u^", "Vista previa HTML actualizada.");
+        return;
+      }
+
+      // Simulador de salida para lenguajes de consola
+      const outputs = [];
+      let match;
+      if (currentLang === "python") {
+        const re = /print\(([^)]+)\)/g;
+        while ((match = re.exec(code)) !== null) {
+          outputs.push(match[1].replace(/["']/g, "").trim());
         }
-        dlBarFill.style.width = progress + '%';
-        dlPercent.textContent = progress + '% completado';
-        const currentMB = ((progress / 100) * totalMB).toFixed(1);
-        dlSize.textContent = `${currentMB} MB / ${totalMB} MB`;
-      }, 180);
+      } else if (currentLang === "csharp") {
+        const re = /Console\.WriteLine\(([^)]+)\)/g;
+        while ((match = re.exec(code)) !== null) {
+          outputs.push(match[1].replace(/["']/g, "").trim());
+        }
+      } else if (currentLang === "cpp") {
+        const re = /cout\s*<<\s*([^;]+)/g;
+        while ((match = re.exec(code)) !== null) {
+          outputs.push(match[1].replace(/<<\s*endl/g, "").replace(/["']/g, "").trim());
+        }
+      } else if (currentLang === "java") {
+        const re = /System\.out\.println\(([^)]+)\)/g;
+        while ((match = re.exec(code)) !== null) {
+          outputs.push(match[1].replace(/["']/g, "").trim());
+        }
+      }
+
+      if (outputs.length > 0) {
+        outputs.forEach(line => termLog(line));
+        termLog(`[Proceso finalizado con código 0 — salida simulada]`);
+      } else {
+        termLog(`[Simulador] No se detectó una sentencia de salida estándar en ${data.name}.`);
+      }
+      assistantMood("•̀ᴗ•́", `Código ${data.name} ejecutado en la terminal de pruebas.`);
     }
 
-    // --- Único MessageBox + Redirección a YouTube ---
-    function triggerAlertAndRedirect() {
-      downloadWindow.style.display = 'none';
+    function execTermCmd() {
+      const input = document.getElementById("term-cmd");
+      const cmd = input.value.trim();
+      input.value = "";
+      if (!cmd) return;
 
-      alert("⚠️ ALERTA DEL SISTEMA (C1D27)\n\nTransferencia completada: datos_usuario_backup.tar.gz\nEl dispositivo sufrió un ciberataque.");
+      termLog(`c1d27@dev:~$ ${cmd}`);
+      const low = cmd.toLowerCase();
 
-      const ua = navigator.userAgent || "";
-      const isAndroid = /android/i.test(ua);
-      const isIOS = /iPad|iPhone|iPod/.test(ua);
-
-      if (isAndroid) {
-        window.location.href = "intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https://www.youtube.com;end";
-      } else if (isIOS) {
-        window.location.href = "youtube://";
-        setTimeout(() => {
-          window.location.href = "https://www.youtube.com";
-        }, 1200);
+      if (low === "help") {
+        termLog("Comandos disponibles: help, run, clear, ls, whoami, ver, cheat");
+      } else if (low === "clear") {
+        document.getElementById("term-out").textContent = "";
+      } else if (low === "run") {
+        runCode();
+      } else if (low === "ls") {
+        termLog("main.py  Program.cs  main.cpp  index.html  Main.java  README.md");
+      } else if (low === "whoami") {
+        termLog("cid // C1D27 — Técnico de Sistemas & Ethical Hacker");
+      } else if (low === "ver") {
+        termLog("C1D27 DevTerminal v2.1 (Entorno local en navegador)");
+      } else if (low === "cheat") {
+        termLog(`Comandos clave de ${langData[currentLang].name}:`);
+        langData[currentLang].cheats.forEach(([t, c]) => termLog(` - ${t}: ${c.replace(/\n/g, " ")}`));
       } else {
-        window.location.href = "https://www.youtube.com";
+        termLog(`Comando no reconocido: "${cmd}". Escribe "help".`);
       }
     }
+
+    // Iniciar al cargar
+    window.addEventListener("load", () => {
+      startBoot();
+      selectLang("python", document.querySelector(".lang-btn"));
+    });
   </script>
 </body>
 </html>
